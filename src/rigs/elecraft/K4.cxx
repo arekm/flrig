@@ -15,7 +15,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// aunsigned long int with this program.  If not, see <http://www.gnu.org/licenses/>.
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // ----------------------------------------------------------------------------
 
 #include "elecraft/K4.h"
@@ -76,22 +76,25 @@ RIG_K4::RIG_K4() {
 	bandwidths_ = K4_widths;
 	bw_vals_ = K4_bw_vals;
 
-	comm_baudrate = BR38400;
+	serial_baudrate = BR38400;
 
 	widgets = k4_widgets;
 
 	stopbits = 1;
-	comm_retries = 2;
-	comm_wait = 5;
-	comm_timeout = 50;
-	comm_rtscts = false;
-	comm_rtsplus = false;
-	comm_dtrplus = false;
-	comm_catptt = true;
-	comm_rtsptt = false;
-	comm_dtrptt = false;
+	serial_retries = 2;
 
-	def_freq = freqA = freqB = 14070000;
+//	serial_write_delay = 0;
+//	serial_post_write_delay = 0;
+
+	serial_timeout = 50;
+	serial_rtscts = false;
+	serial_rtsplus = false;
+	serial_dtrplus = false;
+	serial_catptt = true;
+	serial_rtsptt = false;
+	serial_dtrptt = false;
+
+	def_freq = freqA = freqB = 14070000ULL;
 	def_mode = modeA = modeB = 1;
 	def_bw = bwA = bwB = 34;
 
@@ -216,7 +219,7 @@ bool RIG_K4::check ()
 	return true;
 }
 
-unsigned long int RIG_K4::get_vfoA ()
+unsigned long long RIG_K4::get_vfoA ()
 {
 	cmd = "FA;";
 	get_trace(1, "get vfoA");
@@ -226,14 +229,14 @@ unsigned long int RIG_K4::get_vfoA ()
 	size_t p = replystr.rfind("FA");
 	if (p == std::string::npos) return freqA;
 
-	unsigned long int f = 0;
+	unsigned long long f = 0;
 	for (size_t n = p + 2; n < replystr.length() - 1; n++)
 		f = f*10 + replystr[n] - '0';
 	freqA = f;
 	return freqA;
 }
 
-void RIG_K4::set_vfoA (unsigned long int freq)
+void RIG_K4::set_vfoA (unsigned long long freq)
 {
 	freqA = freq;
 	cmd = "FA00000000000;";
@@ -246,7 +249,7 @@ void RIG_K4::set_vfoA (unsigned long int freq)
 	sett("");
 }
 
-unsigned long int RIG_K4::get_vfoB ()
+unsigned long long RIG_K4::get_vfoB ()
 {
 	cmd = "FB;";
 	get_trace(1, "get vfoB");
@@ -256,14 +259,14 @@ unsigned long int RIG_K4::get_vfoB ()
 	size_t p = replystr.rfind("FB");
 	if (p == std::string::npos) return freqB;
 
-	unsigned long int f = 0;
+	unsigned long long f = 0;
 	for (size_t n = p + 2; n < replystr.length() - 1; n++)
 		f = f*10 + replystr[n] - '0';
 	freqB = f;
 	return freqB;
 }
 
-void RIG_K4::set_vfoB (unsigned long int freq)
+void RIG_K4::set_vfoB (unsigned long long freq)
 {
 	freqB = freq;
 	cmd = "FB00000000000;";
@@ -706,43 +709,46 @@ void RIG_K4::set_power_control(double val)
 
 double RIG_K4::get_power_control()
 {
-        cmd = "PCX;";
-        get_trace(1, "get power control");
-        wait_char(';', 8, K4_WAIT_TIME, "get power level", ASC);
-        gett("");
+    cmd = "OM;"; // request options to get power level
+    get_trace(1, "get options/pc_pwr_level");
+    wait_char(';', 16, K4_WAIT_TIME, "Options", ASC);
+    gett("");
 
-        size_t p = replystr.rfind("PCX");
-        if (p == std::string::npos) return progStatus.power_level;
-        int level = fm_decimal(replystr.substr(p+3), 4);
-        if (replystr[5] == 'L') {
-                powerScale = 10;
-                return level / 10.0;
+    if (replystr.rfind("OM") != std::string::npos) { 
+        if (replystr.find("P") == std::string::npos) {
+            minpwr = 0.0;
+            maxpwr = 10.0;
+            steppwr = 0.1;
+        } else {
+            minpwr = 0.0;
+            maxpwr = 110.0;
+            steppwr = 1.0;
         }
-        powerScale = 1;
-        return level;
+    } else {
+        minpwr = 0.0;
+        maxpwr = 100.0;
+        steppwr = 1.0;
+    }
+
+    cmd = "PCX;";
+    get_trace(1, "get power control");
+    wait_char(';', 8, K4_WAIT_TIME, "get power level", ASC);
+    gett("");
+
+    size_t p = replystr.rfind("PCX");
+    if (p == std::string::npos) return progStatus.power_level;
+    int level = fm_decimal(replystr.substr(p+3), 4);
+    if (replystr[5] == 'L') {
+        powerScale = 10;
+        return level / 10.0;
+    }
+    powerScale = 1;
+    return level;
 }
 
 void RIG_K4::get_pc_min_max_step(double &min, double &max, double &step)
 {
-	cmd = "OM;"; // request options to get power level
-	get_trace(1, "get options/pc_pwr_level");
-	wait_char(';', 16, K4_WAIT_TIME, "Options", ASC);
-	gett("");
-
-	minpwr = 0.0; maxpwr = 100.0; steppwr = 1.0;
-	if (replystr.rfind("OM") == std::string::npos) return;
-
-	if (replystr.find("P") == std::string::npos) {
-		minpwr = 0.0;
-		maxpwr = 10.0;
-		steppwr = 0.1;
-	} else {
-		minpwr = 0.0;
-		maxpwr = 110.0;
-		steppwr = 1.0;
-	}
-
-	min = minpwr; max = maxpwr; step = steppwr;
+    min = minpwr; max = maxpwr; step = steppwr;
 }
 
 // Transceiver rf control
