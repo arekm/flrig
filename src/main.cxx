@@ -18,7 +18,9 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // ----------------------------------------------------------------------------
 
+
 #include "config.h"
+#include "compat.h"
 
 #include <stdlib.h>
 #include <iostream>
@@ -47,7 +49,6 @@
 
 #ifdef WIN32
 #  include "flrigrc.h"
-#  include "compat.h"
 #  define dirent fl_dirent_no_thanks
 #endif
 
@@ -149,7 +150,7 @@ Developer:  Dave,  W1HKJ";
 void visit_URL(void* arg)
 {
 	const char* url = reinterpret_cast<const char *>(arg);
-#ifndef __WOE32__
+#ifndef __WIN32__
 	const char* browsers[] = {
 #  ifdef __APPLE__
 		getenv("FLDIGI_BROWSER"), // valid for any OS - set by user
@@ -457,6 +458,10 @@ int main (int argc, char *argv[])
 
 	progStatus.UI_laststate();
 
+	meters_dialog->resize(progStatus.metersX, progStatus.metersY, 210, 190);
+	if (progStatus.meters_dialog_visible)
+		meters_dialog->show();
+
 	cwio_keyer_dialog = new_cwio_dialog();
 	cwio_editor = new_message_editor();
 	cwio_configure = new_cwio_config_dialog();
@@ -557,7 +562,7 @@ int main (int argc, char *argv[])
 	}
 	mainwindow->xclass(KNAME);
 
-#if defined(__WOE32__)
+#if defined(__WIN32__)
 #  ifndef IDI_ICON
 #    define IDI_ICON 101
 #  endif
@@ -617,6 +622,7 @@ int parse_args(int argc, char **argv, int& idx)
   --version\n\
   --config-dir [fully qualified pathname to <DIR>]\n\
   --debug-level N (0..4)\n\
+  --serial-debug \n\
   --trace\n\
   --xml-help\n\
   --xml-trace\n\
@@ -663,6 +669,11 @@ int parse_args(int argc, char **argv, int& idx)
 			default : debug::level = debug::WARN_LEVEL;
 		}
 		idx += 2;
+		return 1;
+	}
+	if (strcasecmp("--serial-debug", argv[idx]) == 0) {
+		SERIALDEBUG = 1;
+		idx++;
 		return 1;
 	}
 	if (strcasecmp("--config-dir", argv[idx]) == 0) {

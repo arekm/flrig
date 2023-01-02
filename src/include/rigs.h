@@ -119,9 +119,11 @@
 #include "xiegu/Xiegu-5105.h"
 #include "xiegu/Xiegu-G90.h"
 #include "xiegu/X6100.h"
-#include "other/QCXplus.h"
 #include "other/sunsdr2.h"
 #include "other/tcisdr.h"
+#include "other/trusdx.h"
+#include "qrp_labs/QCXplus.h"
+#include "qrp_labs/QDX.h"
 
 extern rigbase			rig_null;		// 0
 extern RIG_FDMDUO		rig_FDMDUO;		// 1
@@ -224,6 +226,9 @@ extern RIG_FLEX1500		rig_FLEX1500;	// 97
 extern RIG_TX500		rig_TX500;		// 98
 extern RIG_QCXP			rig_QCXP;		// 99
 extern RIG_SDR2_PRO		rig_sdr2;		// 100
-extern RIG_TCI_SDR		rig_tcisdr;		// 101
+extern RIG_TCI_SUNDX	rig_tci_sundx;	// 101
+extern RIG_TCI_SUNPRO	rig_tci_sunpro;	// 102
+extern RIG_TRUSDX		rig_trusdx;		// 103
+extern RIG_QDX			rig_qdx;		// 104
 
 #endif

@@ -15,7 +15,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// aunsigned long int with this program.  If not, see <http://www.gnu.org/licenses/>.
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // ----------------------------------------------------------------------------
 
 #ifndef TCI_SDR2_H
@@ -31,6 +31,11 @@ extern int tci_nbr_centers;
 extern const char *TCI_centers[];
 extern void tci_adjust_widths();
 
+enum SDR2_TYPE { UNK, PRO, DX };
+
+// class RIG_TCI_SDR is never directly declared.  used as a base class for
+// RIG_TCI_SUNDX and RIG_TCI_SUNPRO
+
 class RIG_TCI_SDR : public rigbase {
 private:
 	bool preamp_on;
@@ -45,15 +50,15 @@ public:
 
 	bool  check();
 
-	unsigned long int get_vfoA();
-	void set_vfoA(unsigned long int);
+	unsigned long long get_vfoA();
+	void set_vfoA(unsigned long long);
 	void set_modeA(int val);
 	int  get_modeA();
 	void set_bwA(int val);
 	int  get_bwA();
 
-	unsigned long int get_vfoB();
-	void set_vfoB(unsigned long int);
+	unsigned long long get_vfoB();
+	void set_vfoB(unsigned long long);
 	void set_modeB(int val);
 	int  get_modeB();
 	void set_bwB(int val);
@@ -81,14 +86,11 @@ public:
 
 	void set_volume_control(int val);
 	int  get_volume_control();
-	void set_volume_min_max_step(double &min, double &max, double &step) {
-		min = -60; max = 0; step = 1; // in dBm
-	}
+	void set_volume_min_max_step(double &min, double &max, double &step);
 
 	void set_power_control(double val);
 	double get_power_control();
-	void get_pc_min_max_step(double &min, double &max, double &step) {
-		min = 0; max = 20; step = 0.1; }
+	void get_pc_min_max_step(double &min, double &max, double &step);
 
 //	void set_if_shift(int val);
 //	bool get_if_shift(int &val);
@@ -135,7 +137,17 @@ public:
 	const char **bwtable(int);
 	const char *get_bwname_(int bw, int md);
 
+	int		sdrtype;
 };
 
+class RIG_TCI_SUNPRO : public RIG_TCI_SDR {
+public:
+	RIG_TCI_SUNPRO();
+};
+
+class RIG_TCI_SUNDX : public RIG_TCI_SDR {
+public:
+	RIG_TCI_SUNDX();
+};
 
 #endif

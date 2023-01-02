@@ -709,46 +709,43 @@ void RIG_K4::set_power_control(double val)
 
 double RIG_K4::get_power_control()
 {
-    cmd = "OM;"; // request options to get power level
-    get_trace(1, "get options/pc_pwr_level");
-    wait_char(';', 16, K4_WAIT_TIME, "Options", ASC);
-    gett("");
+        cmd = "PCX;";
+        get_trace(1, "get power control");
+        wait_char(';', 8, K4_WAIT_TIME, "get power level", ASC);
+        gett("");
 
-    if (replystr.rfind("OM") != std::string::npos) { 
-        if (replystr.find("P") == std::string::npos) {
-            minpwr = 0.0;
-            maxpwr = 10.0;
-            steppwr = 0.1;
-        } else {
-            minpwr = 0.0;
-            maxpwr = 110.0;
-            steppwr = 1.0;
+        size_t p = replystr.rfind("PCX");
+        if (p == std::string::npos) return progStatus.power_level;
+        int level = fm_decimal(replystr.substr(p+3), 4);
+        if (replystr[5] == 'L') {
+                powerScale = 10;
+                return level / 10.0;
         }
-    } else {
-        minpwr = 0.0;
-        maxpwr = 100.0;
-        steppwr = 1.0;
-    }
-
-    cmd = "PCX;";
-    get_trace(1, "get power control");
-    wait_char(';', 8, K4_WAIT_TIME, "get power level", ASC);
-    gett("");
-
-    size_t p = replystr.rfind("PCX");
-    if (p == std::string::npos) return progStatus.power_level;
-    int level = fm_decimal(replystr.substr(p+3), 4);
-    if (replystr[5] == 'L') {
-        powerScale = 10;
-        return level / 10.0;
-    }
-    powerScale = 1;
-    return level;
+        powerScale = 1;
+        return level;
 }
 
 void RIG_K4::get_pc_min_max_step(double &min, double &max, double &step)
 {
-    min = minpwr; max = maxpwr; step = steppwr;
+	cmd = "OM;"; // request options to get power level
+	get_trace(1, "get options/pc_pwr_level");
+	wait_char(';', 16, K4_WAIT_TIME, "Options", ASC);
+	gett("");
+
+	minpwr = 0.0; maxpwr = 100.0; steppwr = 1.0;
+	if (replystr.rfind("OM") == std::string::npos) return;
+
+	if (replystr.find("P") == std::string::npos) {
+		minpwr = 0.0;
+		maxpwr = 10.0;
+		steppwr = 0.1;
+	} else {
+		minpwr = 0.0;
+		maxpwr = 110.0;
+		steppwr = 1.0;
+	}
+
+	min = minpwr; max = maxpwr; step = steppwr;
 }
 
 // Transceiver rf control

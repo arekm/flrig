@@ -21,7 +21,7 @@
 // along with fldigi.  If not, see <http://www.gnu.org/licenses/>.
 // =====================================================================
 
-#include <config.h>
+#include "config.h"
 
 #include <time.h>
 #include <sys/time.h>
@@ -51,6 +51,13 @@ size_t zmsec()
 	static struct timeval tv;
 	gettimeofday(&tv, NULL);
 	return (tv.tv_sec * 1000L + (tv.tv_usec / 1000L));
+}
+
+size_t zusec()
+{
+	static struct timeval tv;
+	gettimeofday(&tv, NULL);
+	return (tv.tv_sec * 1000000L + tv.tv_usec);
 }
 
 char *ztime()

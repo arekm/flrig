@@ -15,13 +15,14 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// aunsigned long int with this program.  If not, see <http://www.gnu.org/licenses/>.
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // ----------------------------------------------------------------------------
 
 #include "other/tcisdr.h"
 #include "support.h"
 
-static const char SDR2_PROname_[] = "TciSDR";
+static const char TCI_SUNDX_name_[] = "SunSDR2-DX/TCI";
+static const char TCI_SUNPRO_name_[] = "SunSDR2-Pro/TCI";
 
 enum TCI_MODES {
 TCI_AM, TCI_SAM, TCI_DSB, TCI_LSB, TCI_USB,
@@ -239,7 +240,7 @@ bool RIG_TCI_SDR::check()
 
 RIG_TCI_SDR::RIG_TCI_SDR() {
 // base class values
-	name_ = SDR2_PROname_;
+	name_ = TCI_SUNDX_name_;
 	modes_ = TCI_modes;
 	_mode_type = TCI_mode_type;
 	bandwidths_ = TCI_USBwidths;
@@ -249,23 +250,26 @@ RIG_TCI_SDR::RIG_TCI_SDR() {
 
 	widgets = rig_widgets;
 
-	comm_baudrate = BR115200;
+	serial_baudrate = BR115200;
 	stopbits = 1;
-	comm_retries = 2;
-	comm_wait = 5;
-	comm_timeout = 50;
-	comm_rtscts = false;
-	comm_rtsplus = false;
-	comm_dtrplus = false;
-	comm_catptt = true;
-	comm_rtsptt = false;
-	comm_dtrptt = false;
+	serial_retries = 2;
 
-	A.freq  =  7070000;
+//	serial_write_delay = 0;
+//	serial_post_write_delay = 0;
+
+	serial_timeout = 50;
+	serial_rtscts = false;
+	serial_rtsplus = false;
+	serial_dtrplus = false;
+	serial_catptt = true;
+	serial_rtsptt = false;
+	serial_dtrptt = false;
+
+	A.freq  =  7070000ULL;
 	A.imode = TCI_CW;
 	A.iBW   = 6;
 
-	B.freq  = 14070000;
+	B.freq  = 14070000ULL;
 	B.imode = TCI_USB;
 	B.iBW   = 10;
 
@@ -301,6 +305,7 @@ RIG_TCI_SDR::RIG_TCI_SDR() {
 	_nrval2 = 4;
 	preamp_level = atten_level = 0;
 
+	sdrtype = UNK;
 }
 
 const char * RIG_TCI_SDR::get_bwname_(int n, int md)
@@ -481,6 +486,7 @@ void RIG_TCI_SDR::set_bwA(int val)
 
 	tcicmd.append(pairs);
 	A.iBW = val;
+	slice_0.A.bw = pairs;
 
 	tci_send(tcicmd);
 }
@@ -534,6 +540,7 @@ void RIG_TCI_SDR::set_bwB(int val)
 	}
 	tcicmd.append(pairs);
 	B.iBW = val;
+	slice_0.B.bw = pairs;
 	tci_send(tcicmd);
 }
 
@@ -668,7 +675,7 @@ void RIG_TCI_SDR::set_PTT_control(int val)
 	} else
 		tcicmd = "TRX:0,false;";
 	tci_send(tcicmd);
-	ptt_ = val;
+	ptt_ = slice_0.ptt = val;
 }
 
 int RIG_TCI_SDR::get_PTT()
@@ -719,31 +726,31 @@ int RIG_TCI_SDR::get_split()
 	return slice_0.split;
 }
 
-unsigned long int RIG_TCI_SDR::get_vfoA ()
+unsigned long long RIG_TCI_SDR::get_vfoA ()
 {
 	A.freq = slice_0.A.freq;
 	return A.freq;
 }
 
-void RIG_TCI_SDR::set_vfoA (unsigned long int freq)
+void RIG_TCI_SDR::set_vfoA (unsigned long long freq)
 {
-	A.freq = freq;
+	A.freq = slice_0.A.freq = freq;
 	char vfostr[20];
-	snprintf(vfostr, sizeof(vfostr), "vfo:0,0,%ld;", freq);
+	snprintf(vfostr, sizeof(vfostr), "vfo:0,0,%llu;", freq);
 	tci_send(vfostr);
 }
 
-unsigned long int RIG_TCI_SDR::get_vfoB ()
+unsigned long long RIG_TCI_SDR::get_vfoB ()
 {
 	B.freq = slice_0.B.freq;
 	return B.freq;
 }
 
-void RIG_TCI_SDR::set_vfoB (unsigned long int freq)
+void RIG_TCI_SDR::set_vfoB (unsigned long long freq)
 {
-	B.freq = freq;
+	B.freq = slice_0.B.freq = freq;
 	char vfostr[20];
-	snprintf(vfostr, sizeof(vfostr), "vfo:0,1,%ld;", freq);
+	snprintf(vfostr, sizeof(vfostr), "vfo:0,1,%llu;", freq);
 	tci_send(vfostr);
 }
 
@@ -790,12 +797,18 @@ void RIG_TCI_SDR::get_mic_min_max_step(int &min, int &max, int &step)
 }
 */
 
+void RIG_TCI_SDR::set_volume_min_max_step(double &min, double &max, double &step)
+{
+	min = -60; max = 0; step = 1; // in dBm
+}
+
 void RIG_TCI_SDR::set_volume_control(int val)
 {
 	char szcmd[20];
 	val = ((val * 60)/100) - 60;
 	snprintf(szcmd, sizeof(szcmd), "volume:%d;", val);
 	tci_send(szcmd);
+	slice_0.vol = val;
 }
 
 int RIG_TCI_SDR::get_volume_control()
@@ -804,17 +817,30 @@ int RIG_TCI_SDR::get_volume_control()
 	return vol;
 }
 
+void RIG_TCI_SDR::get_pc_min_max_step(double &min, double &max, double &step)
+{
+	if (sdrtype == DX) {
+		min = 0; max = 100; step = 1; 
+	} else {
+		min = 0; max = 20; step = 0.1; 
+	}
+}
+
 void RIG_TCI_SDR::set_power_control(double val)
 {
 	char szcmd[20];
-	snprintf(szcmd, sizeof(szcmd), "drive:%d;", (int)(val * 5));
+	if (sdrtype == PRO)
+		val *= 5;
+	snprintf(szcmd, sizeof(szcmd), "drive:%d;", (int)(val));
 	tci_send(szcmd);
+	slice_0.pwr = val;
 }
 
 double RIG_TCI_SDR::get_power_control()
 {
 	double pwr = slice_0.pwr;
-	return pwr / 5.0;
+	if (sdrtype == PRO) pwr *= 0.2;
+	return pwr;
 }
 
 static bool tune_on = false;
@@ -826,4 +852,20 @@ void RIG_TCI_SDR::tune_rig()
 		(tune_on ? "true" : "false"));
 	tci_send(szcmd);
 }
+
+//======================================================================
+
+RIG_TCI_SUNPRO::RIG_TCI_SUNPRO() {
+	sdrtype = PRO;
+	name_ = TCI_SUNPRO_name_;
+};
+
+//======================================================================
+
+RIG_TCI_SUNDX::RIG_TCI_SUNDX() {
+	sdrtype = DX;
+	name_ = TCI_SUNDX_name_;
+};
+
+
 

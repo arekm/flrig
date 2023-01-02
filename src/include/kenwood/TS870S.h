@@ -15,7 +15,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// aunsigned long int with this program.  If not, see <http://www.gnu.org/licenses/>.
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // ----------------------------------------------------------------------------
 
 #ifndef _TS870S_H
@@ -49,10 +49,10 @@ public:
 
 	bool check();
 
-	unsigned long int get_vfoA();
-	void set_vfoA(unsigned long int);
-	unsigned long int get_vfoB();
-	void set_vfoB(unsigned long int);
+	unsigned long long get_vfoA();
+	void set_vfoA(unsigned long long);
+	unsigned long long get_vfoB();
+	void set_vfoB(unsigned long long);
 
 	int  vfo;  // 0, 1 or 2.  = A, B or Memory                 wbx2
 
@@ -82,8 +82,15 @@ public:
 //	int  get_swr();
 	int  get_power_out();
 	double get_power_control();
+	
 	void set_volume_control(int val);
 	int  get_volume_control();
+
+	void set_squelch(int val);
+	int  get_squelch();
+	void get_squelch_min_max_step (int &min, int &max, int &step) {
+		min = 0; max = 100; step = 1; } 
+
 	void set_power_control(double val);
 	void set_PTT_control(int val);
 	void tune_rig();
@@ -107,6 +114,8 @@ public:
 	void set_mic_gain(int val);
 	int  get_mic_gain();
 	void get_mic_min_max_step(int &min, int &max, int &step);
+
+
 
 	bool sendTScommand(std::string, int, bool);
 

@@ -19,7 +19,7 @@
 
 /*!
 
-\mainpage FLRIG Users Manual - Version 1.4.6
+\mainpage FLRIG Users Manual - Version 1.4.7
 
 \tableofcontents
 
@@ -383,11 +383,57 @@ if you are using the SCU-17 secondary serial port.
 </center>
 <br>
 
-Providing you transceiver supports the various meters and controls, you
+Providing your transceiver supports the various meters and controls, you
 can elect to poll these every time the poll cycle occurs.  Polling a value
-causes FLRIG to follow and well as control a particular transceiver function
+causes FLRIG to follow as well as control a particular transceiver function
 or control.  The polling cycle will slow down as you elect to poll more and
 more values.
+
+
+\subsection ssCommands User-Defined Commands
+
+<center>
+\image latex config/cmds.png "Defining Commands for Extra Controls A, B, C Tabs" width=4.9in
+\image html config/cmds.png "Defining Commands for Extra Controls A, B, C Tabs"
+</center>
+<br>
+
+flrig supports 24 unshifted and 24 shifted user-defined commands.  The commands are defined via
+the Configuration dialog "Commands" tab and are invoked via buttons on the A, B, and C tabs on the flrig
+extra controls dialog.  Refer to your rig's remote interface control documentation to learn how
+to construct a command.
+
+As shown in the Figure, the user provides text for the button label and an appropriate command string
+for their radio.  The command can be tested by clicking on the button in the extra controls dialog
+and examining the response in the Configuration dialog.  In the example, the unshifted command sets
+the frequency in use on the Main band of an Icom IC-7610 radio to the 80 meter CW range, and the
+shifted command sets it to the 40 meter CW range (these commands only affect frequency - not mode).
+In the label in this example, the '/' is used as a way to distinguish the unshifted/shifted functions.
+
+The command string must comply with the
+transceiver requirements.  If ASCII text is used, as with transceivers based
+on the Kenwood command set, you enter the string without spaces; e.g.,
+
+\verbatim
+FA;
+\endverbatim
+to read the A vfo .
+
+For binary strings, used in older Yaesu transceivers and all Icom CI-V type
+transceivers, you need to enter the string as space-delineated hex values;
+e.g.,
+
+\verbatim
+Yaesu:  x00 x00 x00 x01 x05
+
+Icom: xFE xFE x70 xE0 x1A x05 x00 x92 x00 xFD
+\endverbatim
+
+
+Additionally, the user can define commands that should be executed during program start-up or termination
+by making entries on the Start/Exit tab of the Commands configuration page.
+
+
 
 \subsection ssSENDING Send Command String
 
@@ -418,7 +464,7 @@ Yaesu:  x00 x00 x00 x01 x05
 Icom: xFE xFE x70 xE0 x1A x05 x00 x92 x00 xFD
 \endverbatim
 
-The buttone "ICOM pre" and "ICOM post" will insert the preamble and postamble
+The button "ICOM pre" and "ICOM post" will insert the preamble and postamble
 hex code sequences for the selected Icom transceiver.
 
 Press the SEND button to transfer the command to the transceiver.  The
@@ -540,12 +586,28 @@ that uses less vertical space.
 Additional control settings may be available depending on the transceiver
 being controlled.  These are in a drop-down area toggled by the arrow button
 to the left of the attenuator button on the small aspect ratio dialog view.
-These are the controls for the Yeasu FT991A.
+These are the controls for the Yaesu FT991A.
 
 <center>
 \image latex ft-991a/FT-991A-xtras-band.png "" width=4.25in
 \image html ft-991a/FT-991A-xtras-band.png ""
+</center>
 <br>
+Left-click on a Band button to QSY to that band.  Typically this will apply the settings saved in the top
+register in your rig's Band Stacking Registers for that band, if your rig supports BSR.
+This should provide similar functionality to physically pressing the rig's Band button.
+For example, on an Icom IC-7610, this will recall the frequency, mode, filter selection, and
+if FM mode, the tone frequencies last used on the selected band.
+
+Additionally, if your rig supports the functionality, right-clicking on a Band button
+will store current values in the top register for that Band.  You must right-click on the
+Band you are currently on.  Most, if not all, rigs will reject attempts to set
+frequency values outside of the ham band limits in the BSR for a given band.
+<br>
+<br>
+
+<center>
+
 \image latex ft-991a/FT-991A-xtras-cw.png "" width=4.25in
 \image html ft-991a/FT-991A-xtras-cw.png ""
 <br>
@@ -576,30 +638,147 @@ Select the User Interface menu item to configure various user preferences includ
 </center>
 <br>
 
-The frequency display is also a control.  Each numeric is sensitive to the mouse
-left/right buttons for up/down and to the mouse scroll wheel for rapidly
-changing value.  Click on upper half of the digit to increase frequency, and
-the lower half of the digit to decrease the frequency. Put the mouse over any of 
-the numeric segments and you can enter a new frequency using the keyboard 
-numeric keypad.  If you make an error simply enter a non-numeric key.  Set the 
-newly entered frequency by pressing the Enter key.
+The frequency display is also a control; it displays frequency in kHz.  In
+addition to allowing you to set the rig frequency, it will track with changes
+made on the rig itself.
 
-To paste a frequency from the clipboard (kHz only), press control-V followed
-by the Enter key
+The number of digits that may be entered and the number of decimal digits displayed
+are determined by hard-coded data for the rig selected if using rig control.  The intent
+is to match the actual rig display.
 
-Vfo-A and Vfo-B are separate controlS, A on the left, B on the right.
+If you select NONE for rig control, 7 digits to the left of the decimal and 3 digits
+to the right are displayed.
 
-Left click on the A->B button to swap vfos.  Right click on the A->B button
-to transfer vfoA to vfoB.
+In the rig control case, the maximum frequency is determined by the rig; in the NONE
+case, the maximum frequency is 9,999,999.999 kHz.
 
-When the mouse pointer is over the frequency display you can also change
-frequency values using the arrow and page key buttons:
+The maximum frequency <B><I>based on the number of digits displayed</I></B> is given in the tooltip.
+Note that this may be greater than the maximum frequency possible for your rig.  If you attempt
+to set an unsupported frequency, the result depends on the rig.
+
+You can set the frequency two ways without the
+control being in "focus" and several more ways with it in focus.
+
+<B> With or without Focus </B>
 
 <ul>
-	<li>left / right arrow - increase / decrease 1 Hz</li>
-	<li>up / down arrow - increase / decrease 10 Hz</li>
-	<li>Page Up / Page Down - increase / decrease 100 Hz</li>
+<li>Move the mouse cursor over a digit and roll the wheel
+<li>Highlight a numeric frequency in text in the application and
+then move the mouse cursor over the control and press the middle mouse button to paste selection
 </ul>
+
+<B> With Focus </B>
+
+Click (left mouse button) in the control to set focus.  The foreground and background
+colors reverse to indicate the control has focus.
+
+<br>
+<center>
+\image latex ui/frequency-control-focus.png "Frequency Control - vfoA has focus" width=4.6in
+\image html ui/frequency-control-focus.png "Frequency Control - vfoA has focus"
+</center>
+<br>
+
+Each digit is sensitive to the mouse.  Clicking the left or right button over
+the top half of a digit increments it while clicking over the lower half decrements it.
+Holding the mouse button down will cause the number to rapidly increase or decrease.
+In all cases the numbers "roll over" - i.e., you can change the digit you point to
+and all digits to the left of it.
+
+Arrow and Page Up / Page Down Keys can be used to increment and decrement digits.
+Digits are numbered 0-9, right to left, with the digit's significance matching that of the rig's display.
+For example, if the rig's resolution is 1 Hz, D0's range is 0-9 Hz.
+<br>
+
+<center>
+<table style="width: 80%">
+	<tr>
+		<th>Keys</th>
+		<th>Normal</th>
+		<th>SHIFT + key</th>
+		<th>CTRL + key</th>
+	</tr>
+	<tr>
+		<td><center>right / left arrow</center></td>
+		<td><center>+/- D0</center></td>
+		<td><center>+/- D1</center></td>
+		<td><center>+/- D2</center></td>
+	<tr>
+		<td><center>up / down arrow</center></td>
+		<td><center>+/- D3</center></td>
+		<td><center>+/- D4</center></td>
+		<td><center>+/- D5</center></td>
+	</tr>
+	<tr>
+		<td><center>Page Up / Page Down</center></td>
+		<td><center>+/- D6</center></td>
+		<td><center>+/- D7</center></td>
+		<td><center>+/- D8</center></td>
+	</tr>
+</table>
+</center>
+<br>
+
+All of the foregoing change techniques result in immediate changes to the
+frequency of a controlled rig.
+
+There are two additional ways to set the frequency when the control has focus:
+<B>PASTE from clipboard</B> and <B>direct keyboard entry</B>.
+
+You can paste from the clipboard (Ctrl/Meta-v) in addition to from the Selection buffer (middle mouse button).
+When pasting from a selection (highlighted number), the selection must be from text within
+the application whereas the clipboard paste will paste values copied from any application.
+The value pasted is expected to be numeric in units of kHz and can include a decimal point.
+If the value being pasted would exceed the maximum frequency allowed, the Paste action is silently ignored.
+Paste actions result in an immediate command to set the frequency on a controlled rig.
+
+Lastly, you may enter a frequency directly from the number keys or keypad of a keyboard.
+Enter the frequency in kHz, including decimal point if there are non-zero decimal components,
+using either the number keys or the keypad.  You may use any legal floating point format.
+For example:
+
+<ul>
+<li>7070
+<li>14070.235
+<li>14.07e3 (Remember that the numeric value is in kHz so this example is 14070 kHz or 14.070 MHz)
+</ul>
+
+
+When you press the first number, the decimal point in the display will blink to indicate
+you are in numeric entry mode.  While in numeric entry mode, all other entry modes are
+disabled (i.e., no mouse clicks, rolls, or pastes are possible).
+
+Continue to enter numbers, and optionally a decimal and more numbers.  The value does NOT
+get sent to a controlled rig until you press the ENTER key.  Pressing the ENTER key
+sends the value to the rig and exits the numeric entry mode.
+
+If you want to make changes as you are entering numbers, you can use the backspace key
+to delete undesired numbers digit by digit, or Ctrl/Meta-Backspace to clear all digits
+on the side of the decimal point you are currently entering; use Ctrl/Meta-Backspace again
+to clear the left of decimal numbers as well if you have already entered a digit to the
+right of the decimal point, and then resume entering numbers.
+
+If you attempt to enter more digits on either side of the decimal than there are
+digits available, the excess digit entries are ignored.
+
+If you want to abort the process you can press the ESC (escape) key or click outside
+the control in a widget that will take focus (like a text field) or outside the application
+and the frequency will remain as it was; this exits numeric entry mode.
+
+Vfo-A and Vfo-B are separate controls, A on the left, B on the right.  If your radio has
+two VFOs, you can make one or the other active for transmission and reception by clicking
+on the corresponding button.  Note that many radios allow you to change the frequency of
+an inactive VFO through remote command, in which case you do not have to click on the
+corresponding button to set its frequency.
+
+Left click on the A/B button to swap several of the parameters of the VFOs (e.g., frequency,
+filter setting, mode) and change the active VFO to follow (so effectively your operation
+has not changed but you are using the other VFO).
+
+Shift-click to copy just the frequency from Vfo-A to Vfo-B, and Ctrl-Click
+to copy in the other direction.
+
+
 <br>
 
 <center>
