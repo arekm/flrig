@@ -111,11 +111,12 @@ public:
 	void set_noise(bool val);
 	int  get_noise();
 
+	void set_auto_notch(int v);
+	int  get_auto_notch();
+
 	void set_mic_gain(int val);
 	int  get_mic_gain();
 	void get_mic_min_max_step(int &min, int &max, int &step);
-
-
 
 	bool sendTScommand(std::string, int, bool);
 

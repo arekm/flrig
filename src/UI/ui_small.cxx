@@ -481,6 +481,24 @@ CTRL  click: FreqB -> FreqA\
 	opDSP_hi->hide();
 	opDSP_hi->end();
 
+	opFilterInner = new Fl_Counter(231, 84, 86, 18, "");
+	opFilterInner->minimum(-4000);
+	opFilterInner->maximum(4000);
+	opFilterInner->step(10);
+	opFilterInner->lstep(100);
+	opFilterInner->align(Fl_Align(FL_ALIGN_INSIDE));
+	opFilterInner->tooltip("Inner cutoff");
+	opFilterInner->hide();
+
+	opFilterOuter = new Fl_Counter(231, 84, 86, 18, "");
+	opFilterOuter->minimum(-4000);
+	opFilterOuter->maximum(4000);
+	opFilterOuter->step(10);
+	opFilterOuter->lstep(100);
+	opFilterOuter->align(Fl_Align(FL_ALIGN_INSIDE));
+	opFilterOuter->tooltip("Outer cutoff");
+	opFilterOuter->hide();
+
 	opMODE = new Fl_ComboBox(318, 84, 105, 18, _("Mode"));
 	opMODE->tooltip(_("Select transceiver operating mode"));
 	opMODE->box(FL_NO_BOX);
@@ -541,18 +559,18 @@ CTRL  click: FreqB -> FreqA\
 	btnPTT->tooltip(_("Xmt On/Off"));
 	btnPTT->callback((Fl_Callback*)cb_btnPTT);
 
-	Fl_Group* sm_grp1 = new Fl_Group(1, 62, 210, 60);
+	sm_grp1 = new Fl_Group(1, 62, 210, 60);
 		sm_grp1->box(FL_DOWN_BOX);
 
-		grpMeters = new Fl_Group(3, 63, 206, 57);
+		grpMeters = new Fl_Group(sm_grp1->x() + 2, sm_grp1->y() + 2, sm_grp1->w() - 4, sm_grp1->h() - 4);
 		grpMeters->box(FL_FLAT_BOX);
 
-			scaleSmeter = new Fl_Box(3, 63, 206, 20);
+			scaleSmeter = new Fl_Box(grpMeters->x(), grpMeters->y(), grpMeters->w(), 20);
 			scaleSmeter->box(FL_FLAT_BOX);
 			scaleSmeter->image(image_S60);
 			scaleSmeter->tooltip(_("S units meter"));
 
-			btnALC_IDD_SWR = new Fl_Button(3, 63, 206, 20);
+			btnALC_IDD_SWR = new Fl_Button(grpMeters->x(), grpMeters->y(), grpMeters->w(), 20);
 			btnALC_IDD_SWR->tooltip(_("Press SWR / ALC"));
 			btnALC_IDD_SWR->box(FL_FLAT_BOX);
 			btnALC_IDD_SWR->down_box(FL_FLAT_BOX);

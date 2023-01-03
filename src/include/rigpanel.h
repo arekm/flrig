@@ -45,12 +45,13 @@
 #include <FL/Fl_Browser.H>
 #include <FL/Fl_Input.H>
 #include <FL/Fl_Int_Input.H>
-#include <FL/Fl_Value_Input.H>
+#include <FL/Fl_Counter.H>
 #include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Counter.H>
 #include <FL/Fl_Simple_Counter.H>
 #include <FL/Fl_Progress.H>
 #include <FL/Fl_Input_Choice.H>
+#include <FL/Fl_Counter.H>
 
 #include "flinput2.h"
 #include "flbrowser2.h"
@@ -76,8 +77,9 @@ extern void select_power_meter_scales();
 
 extern Fl_Output *txt_encA;
 
+extern Fl_Group *sm_grp1;
 extern Fl_Group *grpMeters;
-extern Fl_Box *scaleSmeter;
+extern Fl_Box   *scaleSmeter;
 
 extern Fl_Button *btnALC_IDD_SWR;
 
@@ -115,6 +117,8 @@ extern Fl_ComboBox *opBW;
 extern Fl_Button *btnDSP;
 extern Fl_ComboBox *opDSP_lo;
 extern Fl_ComboBox *opDSP_hi;
+extern Fl_Counter *opFilterInner;
+extern Fl_Counter *opFilterOuter;
 extern Fl_Button *btnFILT;
 extern Fl_Button *btnCENTER;
 extern Fl_ComboBox *opMODE;
@@ -550,6 +554,7 @@ extern Fl_Check_Button *poll_micgain;
 extern Fl_Check_Button *poll_rfgain;
 extern Fl_Check_Button *poll_power_control;
 extern Fl_Check_Button *poll_ifshift;
+extern Fl_Check_Button *poll_pbt;
 extern Fl_Check_Button *poll_notch;
 extern Fl_Check_Button *poll_auto_notch;
 extern Fl_Check_Button *poll_pre_att;

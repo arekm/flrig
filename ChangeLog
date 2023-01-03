@@ -1,33 +1,66 @@
-2022-11-30  dave-w1hkj  <w1hkj@bellsouth.net>
+2023-01-02  dave-w1hkj  <w1hkj@bellsouth.net>
 
-	3ac211c: alpha
-	9db4384: Deactivate Meters
-	1c84f2d: Power SDR update
+	7dc9ba7: alpha
+	39fff7d: SunSDR2 PBT
+
+2023-01-02  Fred-N8YX  <N8YX@neo.rr.com>
+
+	58ab2d1: PCR1000 dsp
+
+2022-12-30  dave-w1hkj  <w1hkj@bellsouth.net>
+
+	3b9af47: Combo visibility
+
+2022-12-29  Harry McGavran  <w5pny@w5pny.com>
+
+	062f129: serial guardlock
+
+2022-12-23  dave-w1hkj  <w1hkj@bellsouth.net>
+
+	f68c3dc: pbt tables
+	54d9326: xmlrpc get vfo
+
+2022-12-16  Fred_N8YX  <N8YX@neo.rr.com>
+
+	5b80af9: Add IC751 ICR71
+
+2022-12-16  dave-w1hkj  <w1hkj@bellsouth.net>
+
+	0886ac3: PBT
+	e8919b7: Meters
+	049247f: Bandwidth update
+	72fa1f2: PBT xmlrpc interface
+	a24eeb0: QDX adj
+	d5fea46: Deactivate Meters
+	0914bbd: Power SDR update
 	f3776cf: UI - Frequency Control behavior
-	f9b191c: Icom pbt controls
-	946910b: FTdx1200 write delay
-	a99fe61: TS870S
+	be26825: Icom pbt controls
+	10118e6: FTdx1200 write delay
+
+2022-11-25  Dave W0GBX  <g8kbvdave@googlemail.com>
+
+	df472d1: TS870S
 
 2022-11-24  Black Michael  <mdblack98@yahoo.com>
 
-	49773ed: MinGW warnings
-	33b9d39: Multiple monitor
+	c051775: MinGW warnings
+	9dca58c: Multiple monitor
 
 2022-11-23  dave-w1hkj  <w1hkj@bellsouth.net>
 
-	b657c43: Xmlrpc seg fault
+	2e1f712: Xmlrpc seg fault
 
 2022-11-23  Black Michael  <mdblack98@yahoo.com>
 
-	0237850: Meters dialog
+	4b8eca5: Meters dialog
 
 2022-11-22  dave-w1hkj  <w1hkj@bellsouth.net>
 
-	8f58991: trusdx
-	075112c: RHEL 7 build
-	3110548: Xiegu rigs
-	8131243: FTdx10 FA/FB
-	cb06bc5: FTdx101D power display
+	e7f0f56: trusdx
+	ac35797: RHEL 7 build
+	c5e2260: Xiegu rigs
+	4ef9069: FTdx10 FA/FB
+	5af6526: FTdx101D power display
 
 2022-11-19  Dave Tillman  <blennie96@verizon.net>
 
@@ -38,11 +71,11 @@
 
 2022-11-12  dave-w1hkj  <w1hkj@bellsouth.net>
 
-	122d3fc: FTdx10 meters
-	dcc05e5: QDX
-	1e0f1ef: FT857
-	dfc8111: powersdr
-	8e41210: icom save  upper/lower
+	a6f7740: FTdx10 meters
+	6fcf8d4: QDX
+	4a600cf: FT857
+	efddda2: powersdr
+	509a2ad: icom save  upper/lower
 
 2022-10-30  Dave Tillman  <blennie96@verizon.net>
 

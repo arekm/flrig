@@ -70,6 +70,24 @@ void TRACED(adjust_small_ui)
 	btnAGC->hide();
 	sldrRFGAIN->redraw_label();
 
+
+	if (!selrig->has_power_out && !selrig->has_voltmeter) {
+		sm_grp1->resize(FreqDispA->x(), sm_grp1->y(), FreqDispA->w(), 40);
+		sm_grp1->color(fl_rgb_color(progStatus.bg_red, progStatus.bg_green, progStatus.bg_blue));
+		grpMeters->resize(sm_grp1->x()+ 2, sm_grp1->y() + 2, sm_grp1->w() - 4, sm_grp1->h() - 4);
+		scaleSmeter->resize(grpMeters->x(), grpMeters->y() + 6, grpMeters->w(), scaleSmeter->h());
+		sldrRcvSignal->resize(scaleSmeter->x() + 2, scaleSmeter->y() + scaleSmeter->h() + 6, scaleSmeter->w() - 4, sldrRcvSignal->h());
+		sldrALC->resize(sldrRcvSignal->x(), sldrRcvSignal->y(), sldrRcvSignal->w(), sldrRcvSignal->h());
+		sldrIDD->resize(sldrRcvSignal->x(), sldrRcvSignal->y(), sldrRcvSignal->w(), sldrRcvSignal->h());
+		sldrSWR->resize(sldrRcvSignal->x(), sldrRcvSignal->y(), sldrRcvSignal->w(), sldrRcvSignal->h());
+		grpMeters->redraw();
+		sm_grp1->redraw();
+		sldrRcvSignal->redraw();
+		sldrALC->redraw();
+		sldrIDD->redraw();
+		sldrSWR->redraw();
+	}
+
 	if (progStatus.schema == 1 && selrig->widgets[0].W != (Fl_Widget *)0) {
 		int i = 0;
 		while (selrig->widgets[i].W != NULL) {
@@ -645,7 +663,8 @@ void TRACED(adjust_control_positions)
 	}
 	if (!selrig->has_power_out) {
 		sldrFwdPwr->deactivate();
-		sigbar_PWR->deactivate();
+		sigbar_PWR->hide(); //deactivate();
+		scalePower->hide();
 	}
 
 	switch (progStatus.UIsize) {
@@ -1114,11 +1133,13 @@ void TRACED(init_Generic_Tabs)
 	if (!selrig->has_auto_notch ||
 		xcvr_name == rig_FT1000MP.name_ )
 		{ poll_auto_notch->deactivate(); poll_auto_notch->value(0); }
-	if (!selrig->has_ifshift_control &&
-		!selrig->has_pbt_controls) { poll_ifshift->deactivate(); poll_ifshift->value(0); }
-	if (selrig->has_pbt_controls) {
-		poll_ifshift->label("pbt");
-		poll_ifshift->redraw_label();
+	if (!selrig->has_ifshift_control) {
+		poll_ifshift->deactivate();
+		poll_ifshift->value(0);
+	}
+	if (!selrig->has_pbt_controls) { 
+		poll_pbt->deactivate(); 
+		poll_pbt->value(0);
 	}
 	if (!selrig->has_power_control) { poll_power_control->deactivate(); poll_power_control->value(0); }
 	if (!selrig->has_preamp_control && !selrig->has_attenuator_control)
@@ -1227,6 +1248,11 @@ void TRACED(init_bfo)
 	}
 }
 
+static void cb_pbt(Fl_Counter *, void *)
+{
+	selrig->set_pbt( opFilterInner->value(), opFilterOuter->value() );
+}
+
 void TRACED(init_dsp_controls)
 
 	if (selrig->has_dsp_controls) {
@@ -1279,13 +1305,17 @@ void TRACED(init_dsp_controls)
 				opCENTER->add(TCI_centers[i]);
 			opCENTER->show();
 			opCENTER->index(progStatus.tci_center);
+			if (progStatus.UIsize == small_ui) {
+				opFilterInner->resize(214, 103, 100, 18);
+				opFilterInner->redraw();
+				opFilterOuter->resize(320, 103, 100, 18);
+				opFilterOuter->redraw();
+			}
+			opFilterInner->callback((Fl_Callback*)cb_pbt);
+			opFilterInner->show();
+			opFilterOuter->callback((Fl_Callback*)cb_pbt);
+			opFilterOuter->show();
 		}
-//		switch (progStatus.UIsize) {
-//			case small_ui :
-//				opCENTER->resize(opBW->x(), opBW->y() + opBW->h() + 2, opCENTER->w(), opCENTER->h());
-//				break;
-//			case wide_ui : case touch_ui : default : break;
-//		}
 	}
 }
 
@@ -1876,17 +1906,25 @@ void TRACED(init_agc_control)
 void TRACED(init_preamp_control)
 
 	if (selrig->has_preamp_control) {
-		if (selrig->name_ == rig_FT891.name_) {
+
+	   if (selrig->name_ == rig_FT891.name_) {
 			btnPreamp->label("IPO");
 			btnPreamp->redraw_label();
 		}
-		switch (progStatus.UIsize) {
+
+   if (selrig->name_ == rig_PCR1000.name_) {
+			btnPreamp->label("AGC");
+			btnPreamp->redraw_label();
+		}
+
+ 		switch (progStatus.UIsize) {
 			case small_ui :
 				btnPreamp->show();
 				break;
 			case wide_ui : case touch_ui : default :
 			btnPreamp->activate();
 		}
+
 		if (xcvr_name == rig_IC9700.name_) {
 			btnPreamp->tooltip("\
 Internal/External preamp\n\
@@ -1896,9 +1934,17 @@ P0/E1 off/on\n\
 P1/E1  on/on");
 			btnPreamp->label("P0/E0");
 			btnPreamp->redraw_label();
-		} else {
+		}
+
+	 else {
+
+	if (selrig->name_ == rig_PCR1000.name_) { 
+		   btnPreamp->tooltip("On/Off"); //Kludge necessary to get the tooltip verbiage for the PCR-1000 correct. Feel free to re-order the if-else statements
+	   }
+	 else
 			btnPreamp->tooltip("On/Off/Level");
 		}
+
 	} else {
 		switch (progStatus.UIsize) {
 			case small_ui :
@@ -1935,6 +1981,12 @@ void TRACED(init_noise_control)
 			// mapping to appropriate cat controls in the FT891.xx class.
 			btnNOISE->label("DNR");
 			btnNOISE->tooltip(_("DSP Noise Reduction On/Off.  See RX tab for DNR level."));
+		}
+		if (selrig->name_ == rig_PCR1000.name_) {
+			// The PCR-1000 has no Noise Blanker. This control is used to activate its UT-106 DSP
+			// Module, which has NR and Auto-Notch features.
+			btnNOISE->label("DSP");
+			btnNOISE->tooltip(_("DSP Noise Reduction On/Off. Set NR operation and level with NR section."));
 		}
 
 		btnNOISE->show();
@@ -2242,8 +2294,6 @@ void TRACED(initRig)
 	} else {
 		sldrVoltage->hide();
 		scaleVoltage->hide();
-		sldrFwdPwr->show();
-		scalePower->show();
 	}
 
 	if (progStatus.use_tcpip) {

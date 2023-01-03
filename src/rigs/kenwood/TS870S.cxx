@@ -22,7 +22,8 @@
 //
 // Todo:
 // Look at:-												(Example)
-// Autonotch control:- 	(SSB Only on the 870S)				(TS-2000)
+// Squelch control:-										(Kenwood.cxx  Done, with help from HKJ  G0WBX)
+// Autonotch control:- 	(SSB Only on the 870S)				(TS-2000  WIP  G0WBX)
 // Noise Reduction control:- 								(IC-7700)
 // Extra controls for speach compressor etc:- 				(IC-9100 (and others))
 // Misc controls auto rig on/off with flrig startup/quit:-	(FT-450/950) (PS0; PS1;)
@@ -158,17 +159,32 @@ void RIG_TS870S::initialize()
 	rig_widgets[5].W = sldrPOWER;
 
 	selectA();
-//	cmd = "AC 00;";       sendCommand(cmd);  // ATU Off.
-	cmd = "EX0270000;";   sendCommand(cmd);  // TX Enable.		wbx2
 
-	get_preamp();
+//	cmd = "PS1;"			sendCommand(cmd);	// Power On.
+
+/*	A delay is neded after the above, B4 the rig is ready for other
+	commands.  It may also be needed to repeat the above, if after
+	a wait, the rig is still unresponsive.
+	(Expecially, if the 12V supply was off too, since the last usage.)
+	Plus, there may be other com port checks to do as well!		wbx3	*/
+
+//	cmd = "AC 00;";			sendCommand(cmd);	// ATU Off.
+	cmd = "EX0270000;";		sendCommand(cmd);	// TX Enable.		wbx2
+
+//	get_preamp();		// There is no preamp!
 	get_attenuator();
 }
 
+
+//----------------------------------------------------------------------
 // add code here for shutting down the transceiver ...
-void RIG_TS870S::shutdown()
+void RIG_TS870S::shutdown() //	Both of these are tested and working.
+							//	Use either or both as desired.			wbx3
 {
+//	cmd = "EX0270001;";		sendCommand(cmd);	// TX Disable.		wbx2
+//	cmd = "PS0;";			sendCommand(cmd);	// Power OFF.  (ALWAYS works first time!)
 }
+
 
 //----------------------------------------------------------------------
 RIG_TS870S::RIG_TS870S() {
@@ -199,8 +215,8 @@ RIG_TS870S::RIG_TS870S() {
 	serial_rtsplus = false;
 	serial_dtrplus = false;
 	serial_catptt = true;
-	serial_rtsptt = false;    // ditto (used for hardware handshake)
-	serial_dtrptt = false;    // ditto
+	serial_rtsptt = false;    // ditto (* used for hardware handshake *  As per Kenwood instrucitons.)
+	serial_dtrptt = false;    // ditto (MUST use hard wired PTT for Accessory TX input & MIC blanking.)
 
 //	Defaults.
 	B.imode = A.imode = USB;
@@ -230,6 +246,7 @@ RIG_TS870S::RIG_TS870S() {
 	has_ptt_control =
 	has_attenuator_control =
 	has_sql_control =		// wbx3
+	has_auto_notch =		// wbx3
 	has_power_control = true;
 
 	has_tune_control = false; // disabled for now
@@ -273,6 +290,12 @@ const char * RIG_TS870S::get_bwname_(int n, int md)
 //----------------------------------------------------------------------
 void RIG_TS870S::selectA()
 {
+	if (get_auto_notch() != 0 ) { 	// check to as to ...
+		set_auto_notch(0);			// prevent confusion when changing VFO's wbx3
+		auto_notch_label("AN", false);
+		get_auto_notch();  // seems to update Flrig's internal status flags.
+	}
+
 	cmd = "FR0;";
 	sendCommand(cmd);
 	showresp(WARN, ASC, "Rx/Tx A", cmd, "");
@@ -283,6 +306,12 @@ void RIG_TS870S::selectA()
 //----------------------------------------------------------------------
 void RIG_TS870S::selectB()
 {
+	if (get_auto_notch() != 0 ) { 	// check to as to ...
+		set_auto_notch(0);			// prevent confusion when changing VFO's wbx3
+		auto_notch_label("AN", false);
+		get_auto_notch();  // seems to update Flrig's internal status flags.
+	}
+
 	cmd = "FR1;";
 	sendCommand(cmd);
 	showresp(WARN, ASC, "Rx/Tx B", cmd, "");
@@ -482,7 +511,7 @@ void RIG_TS870S::set_volume_control(int val) { // 0 .. 100
  * use a hard wired PTT to the Acc socket.  THEN it will take audio from
  * there, and blank the mic.
  * To do that, in the Config/Xcvr Select menu, use one of the Hardware PTT options.
- * Just so it has been said...
+ * Just so it has been said...  wbx
  * 
  * BUMMER - HKJ
  */
@@ -507,6 +536,8 @@ void RIG_TS870S::tune_rig()
 //----------------------------------------------------------------------
 // the TS-870 actually has 4 attenuator settings.
 // RA00; = Off,  RA01; = 6dB,  RA02; = 12dB,  RA03; = 18dB      wbx
+
+// It would be nice to have right-click to cycle the other way. wbx3
 
 int  RIG_TS870S::next_attenuator()
 {
@@ -597,6 +628,14 @@ bool RIG_TS870S::get_TS870Sid() {
 void RIG_TS870S::set_modeA(int val)
 {
 	active_mode = A.imode = val;
+
+	// only for NonSSB modes, and if auto-notch is on, then turn it off! wbx3
+	if (active_mode >= 2 && get_auto_notch() != 0) {
+		set_auto_notch(0);
+		auto_notch_label("AN", false);
+		get_auto_notch();  // seems to update Flrig's internal status flags.
+	}
+
 	switch (val) {
 		case 0: cmd = "MD1;"; break;
 		case 1: cmd = "MD2;"; break;
@@ -607,6 +646,7 @@ void RIG_TS870S::set_modeA(int val)
 		case 6: cmd = "MD7;"; break;
 		case 7: cmd = "MD9;"; break;
 	}
+	
 	sendCommand(cmd);
 	set_trace(2, "set_modeA ", cmd.c_str());
 	showresp(WARN, ASC, "set mode A", cmd, "");
@@ -651,6 +691,14 @@ int RIG_TS870S::get_modeA()
 void RIG_TS870S::set_modeB(int val)
 {
 	active_mode = B.imode = val;
+
+	// only for NonSSB modes, and if auto-notch is on, then turn it off! wbx3
+	if (active_mode >= 2 && get_auto_notch() != 0) {
+		set_auto_notch(0);
+		auto_notch_label("AN", false);
+		get_auto_notch();  // seems to update Flrig's internal status flags.
+	}
+
 	switch (val) {
 		case 0: cmd = "MD1;"; break;
 		case 1: cmd = "MD2;"; break;
@@ -1450,7 +1498,8 @@ void RIG_TS870S::get_if_min_max_step(int &min, int &max, int &step)
 // I do not see a BP in the 870 command table
 //
 void RIG_TS870S::set_notch(bool on, int val)
-{
+{	// No it doesnt, the 870 only has an auto-notch.
+/*
 	cmd = "BP00000;";
 	if (on == false) {
 		sendCommand(cmd);
@@ -1473,6 +1522,7 @@ void RIG_TS870S::set_notch(bool on, int val)
 		val /=10;
 	}
 	sendCommand(cmd);
+*/
 }
 
 //----------------------------------------------------------------------
@@ -1493,6 +1543,43 @@ void RIG_TS870S::get_notch_min_max_step(int &min, int &max, int &step)
 	max = +1143;
 	step = 9;
 }
+
+
+//----------------------------------------------------------------------
+// Auto Notch On/Off & Query	G0WBX	(copied with mods from the TS2000 code)
+//----------------------------------------------------------------------
+void RIG_TS870S::set_auto_notch(int v)
+{
+	if (active_mode == tsLSB || active_mode == tsUSB) {
+		 // only for SSB modes.
+		cmd = v ? "NT1;" : "NT0;";
+	}
+	else 
+		cmd = "NT0;";
+	
+	sendCommand(cmd);
+	showresp(WARN, ASC, "set auto notch", cmd, "");
+	sett("auto notch");
+}
+
+int  RIG_TS870S::get_auto_notch()
+{
+	int anotch = 0;
+	cmd = "NT;";
+
+	get_trace(1, "get_auto_notch");
+	int ret = wait_char(';', 4, 100, "get auto notch", ASC);
+	gett("");
+
+	if (ret == 4) {
+		size_t p = replystr.rfind("NT");
+		if (p != std::string::npos) {
+			anotch = (replystr[p+2] == '1');
+		}
+	}
+	return anotch;
+}
+
 
 // revert to use KENWOOD generic get set for split operation
 /*
@@ -1576,22 +1663,21 @@ int RIG_TS870S::get_split()
 */
 
 //----------------------------------------------------------------------
-// Squelch commands (G0WBX)
+// Squelch commands (G0WBX) With lots of assistance from W1HKJ!
 //----------------------------------------------------------------------
 void RIG_TS870S::set_squelch(int val) {
-	int isql = val * 255 / 100; // 0 .. 255
+	int isql = (int)(val * 2.55); // 0 .. 255
 	cmd = "SQ000;";
 	for (int i = 4; i > 1; i--) {
 		cmd[i] += isql % 10;
 		isql /= 10;
 	}
 	sendCommand(cmd);
-	sett("set squelch");
  }
 
 int  RIG_TS870S::get_squelch() {
 	cmd = "SQ;";  // reply data is 'SQnnn;' nnn = 000 .. 255  wbx
-	get_trace(1, "get_squelch()");
+	get_trace(1, "get_squelch_control()");
 	int ret = wait_char(';', 6, 100, "get sql ctrl", ASC);
 	gett("");
 	if (ret < 6) return 0;
@@ -1601,6 +1687,8 @@ int  RIG_TS870S::get_squelch() {
 
 	replystr[p + 5] = 0; // change the ';' into a 'null'
 	int val = atoi(&replystr[p + 2]);
-	return round(val / 2.55);  // we only want 0 .. 100
+	return (int)(val / 2.55);  // we only want 0 .. 100
 }
 
+
+//----------------------------------------------------------------------
