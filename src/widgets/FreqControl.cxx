@@ -20,12 +20,20 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // ----------------------------------------------------------------------------
 
+#define GCC_VERSION (__GNUC__ * 10000 \
+                     + __GNUC_MINOR__ * 100 \
+                     + __GNUC_PATCHLEVEL__)
 #include <FL/fl_draw.H>
 #include <FL/names.h>
 
 #include <cstdlib>
 #include <iostream>
 #include <string>
+
+#if GCC_VERSION > 40201
+#	include <cstdint>
+#endif
+
 #include <string.h>
 
 #include "FreqControl.h"
@@ -411,8 +419,9 @@ int cFreqControl::handle(int event)
 	//		std::cerr << this << " The focus widget tooltip: " << (Fl::focus()->tooltip() ? Fl::focus()->tooltip() : "no tooltip") << std::endl;
 	//	}
 
-	if (event == FL_LEAVE && !numeric_entry_mode()) {//colors_reversed) {
-		Fl::focus(Fl::first_window());
+	if (event == FL_LEAVE && !numeric_entry_mode() && this->contains(Fl::focus())) {
+		// not in numeric entry and either the FC or one of its children has focus)	
+		Fl::focus((Fl_Widget*)Fl::first_window());
 		return 1;
 	}
 
@@ -515,14 +524,14 @@ int cFreqControl::handle(int event)
 					numeric_entry_mode(false);
 				}
 				do_callback();
-				Fl::focus(Fl::first_window());
+				Fl::focus((Fl_Widget*)Fl::first_window());
 				return 1;
 				//NOTREACHED
 			case FL_Escape:
 				if (numeric_entry_mode())
 					cancel_kb_entry();
 				do_callback();
-				Fl::focus(Fl::first_window());
+				Fl::focus((Fl_Widget*)Fl::first_window());
 				return 1;
 				//NOTREACHED
 			case 'v':
@@ -534,7 +543,7 @@ int cFreqControl::handle(int event)
 						Fl::paste(*(this->finp), 1);		// 1 = Paste from clipboard
 						do_callback();
 					}
-					Fl::focus(Fl::first_window());
+					Fl::focus((Fl_Widget*)Fl::first_window());
 				}
 				return 1;
 				//NOTREACHED

@@ -135,6 +135,11 @@ bool EXPAND_CONTROLS = false;
 int xmlport = 12345;
 
 bool testmode = false;
+#if defined(__RESIZE_UI__)
+  void set_platform_ui(void);
+#endif
+
+bool iconified = false;
 
 //----------------------------------------------------------------------
 void about()
@@ -194,6 +199,43 @@ void visit_URL(void* arg)
 }
 
 //----------------------------------------------------------------------
+// set __RESIZE_UI__ as a configuration parameter for compile
+// Fl::screen_dpi(...)
+// Fl::screen_scale(...)
+//   are new functionality in fltk 1.4x
+//----------------------------------------------------------------------
+
+#if defined(__RESIZE_UI__)
+void set_platform_ui(void)
+{
+
+#if defined(__APPLE__)
+	   FL_NORMAL_SIZE = 12;
+	   progdefaults.WaterfallFontsize = 12;
+	   progdefaults.RxFontsize = 12;
+	   progdefaults.TxFontsize = 12;
+#elif defined(__WOE32__)
+	   Fl::set_font(FL_HELVETICA, "Tahoma");
+	   FL_NORMAL_SIZE = 11;
+	   progdefaults.WaterfallFontnbr = FL_HELVETICA;
+	   progdefaults.WaterfallFontsize = 12;
+	   progdefaults.RxFontsize = 12;
+	   progdefaults.TxFontsize = 12;
+#else
+	   FL_NORMAL_SIZE = 12;
+#endif
+
+float dpx, dpy;
+    Fl::screen_dpi ( dpx, dpy );
+
+// std::cout << "current screen scale factor: " << Fl::screen_scale(0) << std::endl;
+
+float scrn_scale = dpx / 90.0;
+
+// std::cout << "new screen scale factor: " << scrn_scale << std::endl;
+    Fl::screen_scale(0, scrn_scale);
+}
+#endif
 
 extern void saveFreqList();
 
@@ -302,6 +344,10 @@ void startup(void*)
 {
 	initStatusConfigDialog();
 
+	if (iconified)
+		for (Fl_Window* w = Fl::first_window(); w; w = Fl::next_window(w))
+			w->iconize();
+
 	switch (progStatus.UIsize) {
 		case touch_ui :
 			mainwindow->size(progStatus.mainW, TOUCH_MAINH);
@@ -320,6 +366,7 @@ void startup(void*)
 			break;
 	}
 	start_server(xmlport);
+
 }
 
 void rotate_log(std::string filename)
@@ -433,6 +480,9 @@ int main (int argc, char *argv[])
 		exit(1);
 	}
 
+#if defined(__RESIZE_UI__)
+	set_platform_ui();
+#endif
 	progStatus.loadLastState();
 
 	if (use_trace) progStatus.trace = true;
@@ -582,7 +632,7 @@ int main (int argc, char *argv[])
 	// read in the current window hints, then modify them to allow icon transparency
 		XWMHints* hints = XGetWMHints(fl_display, fl_xid(mainwindow));
 		hints->flags |= IconMaskHint; // ensure transparency mask is enabled for the XPM icon
-		hints->icon_mask |= IconPixmapHint; // set the transparency mask
+		hints->icon_mask |= IconPixmapHint;
 		XSetWMHints(fl_display, fl_xid(mainwindow), hints);
 		XFree(hints);
 	}
@@ -628,12 +678,13 @@ void cb_xml_help(Fl_Menu_*, void*)
 	cl_print(print_xmlhelp());
 }
 
+bool PRIORITY = false;
 int parse_args(int argc, char **argv, int& idx)
 {
 	std::string helpstr =
 "Usage: \n\
   --help this help text\n\
-  --version\n\
+  --version {-v}\n\
   --config-dir [fully qualified pathname to <DIR>]\n\
   --debug-level N (0..4)\n\
   --serial-debug \n\
@@ -641,6 +692,8 @@ int parse_args(int argc, char **argv, int& idx)
   --xml-help\n\
   --xml-trace\n\
   --exp (expand menu tab controls)\n\
+  --iconify {-i}\n\
+  --priority {-p}\n\
   --test\n";
 
 	if (strcasecmp("--help", argv[idx]) == 0) {
@@ -651,7 +704,7 @@ int parse_args(int argc, char **argv, int& idx)
 #endif
 		exit(0);
 	}
-	if (strcasecmp("--version", argv[idx]) == 0) {
+	if (!strcasecmp(argv[idx], "--version") || !strcasecmp(argv[idx], "-v")) {
 		std::string ver = "Version: ";
 		ver.append(VERSION).append("\n");
 		std::cout << ver;
@@ -672,6 +725,17 @@ int parse_args(int argc, char **argv, int& idx)
 		idx++;
 		return 1;
 	}
+	if (!strcasecmp(argv[idx], "-i") || !strcasecmp(argv[idx], "--iconify")) {
+		iconified = true;
+		idx++;
+		return 1;
+	}
+	if (!strcasecmp(argv[idx], "-p") || !strcasecmp(argv[idx], "--priority")) {
+		PRIORITY = true;
+		idx++;
+		return 1;
+	}
+
 	if (strcasecmp("--debug-level", argv[idx]) == 0) {
 		std::string level = argv[idx + 1];
 		switch (level[0]) {

@@ -169,11 +169,15 @@ std::string printXCVR_STATE(XCVR_STATE data)
 				str << ", " << (dsphi ? dsphi[(data.iBW >> 8) & 0x7F] : "??");
 			}
 		} else {
-			const char **bwt = selrig->bwtable(data.imode);
-			if (bwt)
-				str << ", " << bwt[data.iBW];
-			else
-				str << ", n/a";
+			if (selrig->name_ == rig_K3.name_) {
+				str << data.iBW;
+			} else {
+				const char **bwt = selrig->bwtable(data.imode);
+				if (bwt)
+					str << ", " << bwt[data.iBW];
+				else
+					str << ", n/a";
+			}
 		}
 	} else
 		str << ", modes n/a";
@@ -213,24 +217,30 @@ Data Source: %s\n\
 	prstr.assign(str);
 	str[0] = 0;
 	if (selrig->has_FILTER) {
-		if (bwt && dsplo && dsphi) {
+		if (selrig->name_ == rig_K3.name_) {
 			snprintf(str, sizeof(str), "\
+  bandwidth ...... %d\n",
+				data.iBW);
+		} else {
+			if (bwt && dsplo && dsphi) {
+				snprintf(str, sizeof(str), "\
   filter ......... %s\n\
   bwt index ...... %2d, [%s] [%s]\n",
-			selrig->FILT(selrig->get_FILT(data.imode)),
-			data.iBW,
-			(data.iBW > 256 && selrig->has_dsp_controls) ?
-				(dsplo ? dsplo[data.iBW & 0x7F] : "??") : (bwt ? bwt[data.iBW] : "n/a"),
-			(data.iBW > 256 && selrig->has_dsp_controls) ?
-				(dsphi ? dsphi[(data.iBW >> 8) & 0x7F] : "??") : ""
-			);
-		} else if (bwt) {
-			snprintf(str, sizeof(str), "\
+				selrig->FILT(selrig->get_FILT(data.imode)),
+				data.iBW,
+				(data.iBW > 256 && selrig->has_dsp_controls) ?
+					(dsplo ? dsplo[data.iBW & 0x7F] : "??") : (bwt ? bwt[data.iBW] : "n/a"),
+				(data.iBW > 256 && selrig->has_dsp_controls) ?
+					(dsphi ? dsphi[(data.iBW >> 8) & 0x7F] : "??") : ""
+				);
+			} else if (bwt) {
+				snprintf(str, sizeof(str), "\
   filter ......... %s\n\
   bwt index ...... %2d, [%s]\n",
-			selrig->FILT(selrig->get_FILT(data.imode)),
-			data.iBW,
-			bwt[data.iBW] );
+				selrig->FILT(selrig->get_FILT(data.imode)),
+				data.iBW,
+				bwt[data.iBW] );
+			}
 		}
 		prstr.append(str);
 		str[0] = 0;
@@ -280,13 +290,11 @@ void TRACED(update_vfoAorB, void *d)
 		vfoB.freq = selrig->get_vfoB();
 		vfoB.imode = selrig->get_modeB();
 		vfoB.iBW = selrig->get_bwB();
-//		updateTCI((void *)0);
 	} else {
 		vfoA.src = RIG;
 		vfoA.freq = selrig->get_vfoA();
 		vfoA.imode = selrig->get_modeA();
 		vfoA.iBW = selrig->get_bwA();
-//		updateTCI((void *)0);
 	}
 	updateUI((void*)0);
 }
@@ -353,6 +361,7 @@ void read_vfo()
 		}
 	}
 	Fl::awake(updateTCI);
+	Fl::awake(updateFLEX1500);
 }
 
 void update_ifshift(void *d);
@@ -377,7 +386,6 @@ void TRACED(updateUI, void *)
 	if (spnrIFSHIFT) spnrIFSHIFT->redraw();
 	update_ifshift((void *)0);
 
-//	updateTCI((void *)0);
 }
 
 void TRACED(setModeControl, void *)
@@ -437,7 +445,10 @@ void read_mode()
 			vfoA.iBW = vfo->iBW = nu_BW;
 			Fl::awake(updateBandwidthControl);
 		}
+
 		Fl::awake(updateTCI);
+		Fl::awake(updateFLEX1500);
+
 		if (selrig->twovfos()) {
 			vfoB.imode = selrig->get_modeB();
 			vfoB.filter = selrig->get_FILT(vfoB.imode);
@@ -459,6 +470,7 @@ void read_mode()
 			Fl::awake(updateBandwidthControl);
 		}
 		Fl::awake(updateTCI);
+		Fl::awake(updateFLEX1500);
 
 		if (selrig->twovfos()) {
 			vfoA.imode = selrig->get_modeA();
@@ -471,7 +483,9 @@ void read_mode()
 }
 
 void TRACED(setBWControl, void *)
-	if (selrig->has_dsp_controls) {
+	if (selrig->name_ == rig_K3.name_) {
+	}
+	else if (selrig->has_dsp_controls) {
 		if (vfo->iBW > 256) {
 			opBW->hide();
 			opDSP_hi->index((vfo->iBW >> 8) & 0x7F);
@@ -502,7 +516,8 @@ void TRACED(setBWControl, void *)
 		opDSP_hi->hide();
 		btnDSP->hide();
 		if (!(	selrig->name_ == rig_tci_sundx.name_ ||
-				selrig->name_ == rig_tci_sunpro.name_) ) {
+				selrig->name_ == rig_tci_sunpro.name_ ||
+				selrig->name_ == rig_FLEX1500.name_) ) {
 			opBW->index(vfo->iBW);
 			opBW->show();
 			opBW->redraw();
@@ -510,9 +525,32 @@ void TRACED(setBWControl, void *)
 	}
 }
 
+void set_Kx_bandwidths(void *)
+{
+	opBW_A->value(vfoA.bw_val);
+	opBW_B->value(vfoB.bw_val);
+	opBW_A->redraw();
+	opBW_B->redraw();
+}
+
 void TRACED(read_bandwidth)
-	if (xcvr_name == rig_K3.name_) {
-		read_K3_bw();
+	if (xcvr_name == rig_K3.name_ ||
+		xcvr_name == rig_KX3.name_ ||
+		xcvr_name == rig_K4.name_) {
+//		read_K3_bw();
+		int nu_BW;
+		nu_BW = selrig->get_bwA();
+		if (nu_BW != vfoA.iBW) {
+			vfoA.iBW = vfo->iBW = nu_BW;
+			Fl::awake(setBWControl);
+		}
+		nu_BW = selrig->get_bwB();
+		if (nu_BW != vfoB.iBW) {
+			vfoB.iBW = nu_BW;
+		}
+		vfoA.bw_val = selrig->get_bwA_val();
+		vfoB.bw_val = selrig->get_bwB_val();
+		Fl::awake(set_Kx_bandwidths);
 		return;
 	}
 
@@ -531,6 +569,7 @@ void TRACED(read_bandwidth)
 	s << vfo->iBW;
 	trace(1, s.str().c_str());
 	Fl::awake(updateTCI);
+	Fl::awake(updateFLEX1500);
 }
 
 // read current signal level
@@ -713,12 +752,28 @@ void read_compression()
 // preamp - attenuator
 void update_preamp(void *d)
 {
-	btnPreamp->value(progStatus.preamp);
+	if (selrig->name_ == rig_FLEX1500.name_ ) {
+		cbo_preamp->index(progStatus.preamp);
+		cbo_preamp->redraw();
+		return;
+	}
+
+	btnPreamp->value(progStatus.preamp > 0 ? 1 : 0);
+	btnPreamp->label(selrig->PRE_label());
+	btnPreamp->redraw_label();
+	btnPreamp->redraw();
 }
 
 void update_attenuator(void *d)
 {
-	btnAttenuator->value(progStatus.attenuator);
+	if (selrig->name_ == rig_IC7610.name_) {
+		ic7610att->index(progStatus.index_ic7610att);
+		return;
+	}
+
+	btnAttenuator->value(progStatus.attenuator > 0 ? 1 : 0);
+	btnAttenuator->label(selrig->ATT_label());
+	btnAttenuator->redraw_label();
 	btnAttenuator->redraw();
 }
 
@@ -861,12 +916,6 @@ void update_pbt(void *)
 
 void read_pbt()
 {
-	if (!selrig->has_pbt_controls) return;
-	if (inhibit_pbt > 0) {
-		inhibit_pbt--;
-		return;
-		}
-
 	progStatus.pbt_inner = selrig->get_pbt_inner();
 	progStatus.pbt_outer = selrig->get_pbt_outer();
 	Fl::awake(update_pbt, (void*)0);
@@ -1597,14 +1646,14 @@ struct POLL_PAIR {
 POLL_PAIR RX_poll_group_1[] = {
 	{&progStatus.poll_smeter, read_smeter, "SMETER"},
 	{&progStatus.poll_frequency, read_vfo, "FREQ"},
-	{NULL, NULL}
+	{NULL, NULL, ""}
 };
 
 POLL_PAIR RX_poll_group_2[] = {
 	{&progStatus.poll_mode, read_mode, "MODE"},
 	{&progStatus.poll_bandwidth, read_bandwidth, "BW"},
 //	{&progStatus.poll_vfoAorB, read_vfoAorB, "A/B"},
-	{NULL, NULL}
+	{NULL, NULL, ""}
 };
 
 POLL_PAIR RX_poll_group_3[] = {
@@ -1637,7 +1686,7 @@ POLL_PAIR TX_poll_pairs[] = {
 	{&progStatus.poll_alc, read_idd, "idd"},
 	{&progStatus.poll_mode, read_voltmeter, "voltage"},
 	{&progStatus.poll_split, read_split, "split"},
-	{NULL, NULL}
+	{NULL, NULL, ""}
 };
 
 static int menu1 = 0, menu2 = 1;
@@ -1719,57 +1768,40 @@ void * serial_thread_loop(void *d)
 				read_vfo();
 			}
 
-			if (!bypass_serial_thread_loop) {
+			if ( tx_polling->poll != NULL && *(tx_polling->poll) ) {
 				guard_lock lk(&mutex_serial);
-				if (tx_polling->poll == NULL)
-					tx_polling = &TX_poll_pairs[0];
-				if (*(tx_polling->poll)) {
-					(tx_polling->pollfunc)();
-				}
-				++tx_polling;
+				(tx_polling->pollfunc)();
 			}
+			if ((++tx_polling)->poll == NULL)
+				tx_polling = &TX_poll_pairs[0];
 
 		} else {
+
 			if (!isRX) {
 				isRX = true;
 				Fl::awake(update_UI_PTT);
 				Fl::awake(zeroXmtMeters, 0);
 			}
 
-			while (rx_poll_group_1->poll != NULL) {
-				if (bypass_serial_thread_loop)
-					break;
-				if (*(rx_poll_group_1->poll)) {
-					guard_lock lk(&mutex_serial);
-					(rx_poll_group_1->pollfunc)();
-				}
-				++rx_poll_group_1;
+			if ( rx_poll_group_1->poll != NULL && *(rx_poll_group_1->poll) ) {
+				guard_lock lk(&mutex_serial);
+				(rx_poll_group_1->pollfunc)();
 			}
-			if (rx_poll_group_1->poll == NULL)
+			if ((++rx_poll_group_1)->poll == NULL)
 				rx_poll_group_1 = &RX_poll_group_1[0];
 
-			while (rx_poll_group_2->poll != NULL) {
-				if (bypass_serial_thread_loop)
-					break;
-				if (*(rx_poll_group_2->poll)) {
-					guard_lock lk(&mutex_serial);
-					(rx_poll_group_2->pollfunc)();
-				}
-				++rx_poll_group_2;
+			if ( rx_poll_group_2->poll != NULL && *(rx_poll_group_2->poll) ) {
+				guard_lock lk(&mutex_serial);
+				(rx_poll_group_2->pollfunc)();
 			}
-			if (rx_poll_group_2->poll == NULL)
+			if ((++rx_poll_group_2)->poll == NULL)
 				rx_poll_group_2 = &RX_poll_group_2[0];
 
-			while (rx_poll_group_3->poll != NULL) {
-				if (bypass_serial_thread_loop) 
-					break;
-				if (*(rx_poll_group_3->poll)) {
-					guard_lock lk(&mutex_serial);
-					(rx_poll_group_3->pollfunc)();
-				}
-				++rx_poll_group_3;
+			if ( rx_poll_group_3->poll != NULL && *(rx_poll_group_3->poll) ) {
+				guard_lock lk(&mutex_serial);
+				(rx_poll_group_3->pollfunc)();
 			}
-			if (rx_poll_group_3->poll == NULL)
+			if ((++rx_poll_group_3)->poll == NULL)
 				rx_poll_group_3 = &RX_poll_group_3[0];
 
 			if (menu1 < 9  && selrig->name_ == rig_QCXP.name_) {
@@ -1838,7 +1870,6 @@ void selectCENTER()
 		btnCENTER->label("C");
 		opBW->hide();
 		opCENTER->index(progStatus.tci_center);
-std::cout << "tci_center: " << progStatus.tci_center << ", " << opCENTER->value() << std::endl;
 		opCENTER->show();
 	}
 	opBW->redraw();
@@ -1930,6 +1961,90 @@ void updateTCI(void *d)
 	}
 } 
 
+static int last_FLEX1500_bw = -1;
+static int last_FLEX1500_inner = -1;
+static int last_FLEX1500_outer = -1;
+static int last_FLEX1500_mode = -1;
+
+void updateFLEX1500(void *d)
+{
+	if (!(	selrig->name_ == rig_FLEX1500.name_) )
+		return;
+
+	vfo->FilterInner = selrig->get_pbt_inner();
+	vfo->FilterOuter = selrig->get_pbt_outer();
+
+	if (last_FLEX1500_mode != vfo->imode) {
+		last_FLEX1500_mode = vfo->imode;
+		switch (vfo->imode) {
+			case RIG_FLEX1500::AM :
+			case RIG_FLEX1500::SAM :
+			case RIG_FLEX1500::DSB :
+			case RIG_FLEX1500::FM :
+				opFilterInner->minimum(-8000);	opFilterInner->maximum(0);
+				opFilterInner->step(10); opFilterInner->lstep(510);
+				opFilterOuter->minimum(0); 		opFilterOuter->maximum(8000);
+				opFilterOuter->step(10); opFilterOuter->lstep(500);
+				break;
+			case RIG_FLEX1500::LSB :
+				opFilterInner->minimum(-4000);	opFilterInner->maximum(0);
+				opFilterInner->step(10); opFilterInner->lstep(100);
+				opFilterOuter->minimum(-4000); 	opFilterOuter->maximum(0);
+				opFilterOuter->step(10); opFilterOuter->lstep(100);
+				break;
+			case RIG_FLEX1500::USB :
+				opFilterInner->minimum(0);	opFilterInner->maximum(4000);
+				opFilterInner->step(10); opFilterInner->lstep(100);
+				opFilterOuter->minimum(0);	opFilterOuter->maximum(4000);
+				opFilterOuter->step(10); opFilterOuter->lstep(100);
+				break;
+			default: case RIG_FLEX1500::CWL :
+				opFilterInner->minimum(-1500);	opFilterInner->maximum(0);
+				opFilterInner->step(5); opFilterInner->lstep(25);
+				opFilterOuter->minimum(-1500);	opFilterOuter->maximum(0);
+				opFilterOuter->step(5); opFilterOuter->lstep(25);
+				break;
+			case RIG_FLEX1500::CWU:
+				opFilterInner->minimum(0);	opFilterInner->maximum(1500);
+				opFilterInner->step(5); opFilterInner->lstep(25);
+				opFilterOuter->minimum(0);	opFilterOuter->maximum(1500);
+				opFilterOuter->step(5); opFilterOuter->lstep(25);
+				break;
+			case RIG_FLEX1500::DIGL: case RIG_FLEX1500::DIGU:
+				opFilterInner->minimum(0);	opFilterInner->maximum(1500);
+				opFilterInner->step(10); opFilterInner->lstep(100);
+				opFilterOuter->minimum(0); 		opFilterOuter->maximum(1500);
+				opFilterOuter->step(10); opFilterOuter->lstep(100);
+				break;
+			case RIG_FLEX1500::DRM:
+				opFilterInner->minimum(-5000);	opFilterInner->maximum(0);
+				opFilterInner->step(10); opFilterInner->lstep(100);
+				opFilterOuter->minimum(0); 		opFilterOuter->maximum(5000);
+				opFilterOuter->step(10); opFilterOuter->lstep(100);
+				break;
+		}
+
+		updateBandwidthControl((void *)0);
+	}
+
+	if (last_FLEX1500_bw != vfo->iBW) opBW->index(last_FLEX1500_bw = vfo->iBW);
+	if (last_FLEX1500_inner != vfo->FilterInner) opFilterInner->value(last_FLEX1500_inner = vfo->FilterInner);
+	if (last_FLEX1500_outer != vfo->FilterOuter) opFilterOuter->value(last_FLEX1500_outer = vfo->FilterOuter);
+
+	std::string smode = opMODE->value();
+
+	btnCENTER->hide();
+	opCENTER->hide();
+
+	opFilterInner->redraw();
+	opFilterOuter->redraw();
+
+	opBW->redraw();
+	opBW->show();
+
+
+} 
+
 // set_bandwidth_control updates iBW and then posts the call for
 // the UI thread to updateBandwidthControl
 // changes to the UI cannot come from any thread other than the
@@ -1940,13 +2055,14 @@ void set_bandwidth_control()
 {
 	if (!selrig->has_bandwidth_control) return;
 
-	vfo->iBW = selrig->def_bandwidth(vfo->imode);
-
-	if (vfo->iBW < 256) {
-		int i = 0;
-		while (selrig->bandwidths_[i]) i++;
-		i--;
-		if (vfo->iBW > i) vfo->iBW = selrig->def_bandwidth(vfo->imode);
+	if (selrig->name_ != rig_K3.name_) {
+		vfo->iBW = selrig->def_bandwidth(vfo->imode);
+		if (vfo->iBW < 256) {
+			int i = 0;
+			while (selrig->bandwidths_[i]) i++;
+			i--;
+			if (vfo->iBW > i) vfo->iBW = selrig->def_bandwidth(vfo->imode);
+		}
 	}
 	if (selrig->inuse == onB) {
 		vfoB.iBW = vfo->iBW = selrig->get_bwB();
@@ -1997,10 +2113,10 @@ void TRACED ( updateBandwidthControl, void *d )
 		btnDSP->hide();
 		opBW->clear();
 		selrig->bandwidths_ = selrig->bwtable(vfo->imode);
-
 		for (int i = 0; selrig->bandwidths_[i] != NULL; i++) {
 			opBW->add(selrig->bandwidths_[i]);
-	}
+		}
+
 		opBW->index(vfo->iBW);
 		opBW->redraw();
 
@@ -2651,10 +2767,14 @@ void cbAttenuator()
 {
 	trace(1, "cbAttenuator()");
 
-	guard_lock serial_lock(&mutex_serial);
+	selrig->set_attenuator ( progStatus.attenuator = selrig->next_attenuator() );
 
-	progStatus.attenuator = selrig->next_attenuator();
-	selrig->set_attenuator (progStatus.attenuator);
+	btnAttenuator->value( progStatus.attenuator > 0 ? 1 : 0);
+	btnAttenuator->label( selrig->ATT_label() );
+	btnAttenuator->redraw_label();
+	btnAttenuator->redraw();
+
+	return;
 }
 
 void setAttControl(void *d)
@@ -2667,10 +2787,19 @@ void cbPreamp()
 {
 	trace(1, "cbPreamp()");
 
-	guard_lock serial_lock(&mutex_serial);
+	if (selrig->name_ == rig_FLEX1500.name_) {
+		selrig->set_preamp(progStatus.preamp = cbo_preamp->index());
+		return;
+	}
 
-	progStatus.preamp = selrig->next_preamp();
-	selrig->set_preamp (progStatus.preamp);
+	selrig->set_preamp ( progStatus.preamp = selrig->next_preamp() );
+
+	btnPreamp->value( progStatus.preamp > 0 ? 1 : 0);
+	btnPreamp->label( selrig->PRE_label() );
+	btnPreamp->redraw_label();
+	btnPreamp->redraw();
+
+	return;
 }
 
 void setPreampControl(void *d)
@@ -2865,12 +2994,15 @@ void setINNER()
 	if (ev == FL_LEAVE || ev == FL_ENTER) return;
 	if (ev == FL_DRAG || ev == FL_PUSH) {
 		inhibit_pbt = 1;
+		return;
 	}
 
 	guard_lock lock(&mutex_serial);
 	selrig->set_pbt_inner(progStatus.pbt_inner);
+	selrig->get_pbt_inner();
 	if (progStatus.pbt_lock) {
 		selrig->set_pbt_outer(progStatus.pbt_outer);
+		selrig->get_pbt_outer();
 	}
 }
 
@@ -2887,12 +3019,15 @@ void setOUTER()
 	if (ev == FL_LEAVE || ev == FL_ENTER) return;
 	if (ev == FL_DRAG || ev == FL_PUSH) {
 		inhibit_pbt = 1;
+		return;
 	}
 
 	guard_lock lock(&mutex_serial);
 	selrig->set_pbt_outer(progStatus.pbt_outer);
+	selrig->get_pbt_outer();
 	if (progStatus.pbt_lock) {
 		selrig->set_pbt_inner(progStatus.pbt_inner);
+		selrig->get_pbt_inner();
 	}
 }
 
@@ -2949,10 +3084,11 @@ void index_att()
 	selrig->set_index_att(progStatus.index_ic7610att);
 }
 
-void set_ic7610_index_att(void *)
-{
-	ic7610att->index(progStatus.index_ic7610att);
-}
+//void set_ic7610_index_att(void *)
+//{
+//	ic7610att->index(progStatus.index_ic7610att);
+//}
+
 
 //----------------------------------------------------------------------
 
@@ -3916,44 +4052,6 @@ void nb_label(const char * l, int on)
 	nb_state_ = on;
 	progStatus.noise = on;
 	Fl::awake(do_nb_label);
-}
-
-// preamp label
-static std::string preamp_label_;
-static bool preamp_state_;
-
-void do_preamp_label(void *)
-{
-	btnPreamp->value(preamp_state_ ? 1 : 0);
-	btnPreamp->label(preamp_label_.c_str());
-	btnPreamp->redraw_label();
-}
-
-void preamp_label(const char * l, int on)
-{
-	preamp_label_ = l;
-	preamp_state_ = on;
-	progStatus.preamp = on;
-	Fl::awake(do_preamp_label);
-}
-
-// atten label
-static std::string atten_label_;
-static bool atten_state_;
-
-void do_atten_label(void *)
-{
-	btnAttenuator->value(atten_state_ ? 1 : 0);
-	btnAttenuator->label(atten_label_.c_str());
-	btnAttenuator->redraw_label();
-}
-
-void atten_label(const char * l, int on)
-{
-	atten_label_ = l;
-	atten_state_ = on;
-	progStatus.attenuator = on;
-	Fl::awake(do_atten_label);
 }
 
 // break-in label

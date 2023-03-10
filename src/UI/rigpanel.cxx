@@ -260,11 +260,17 @@ Fl_Box *bx_row0_expander=(Fl_Box *)0;
 Fl_Button *btn_show_controls = (Fl_Button *)0;
 Fl_Group *grp_row1 = (Fl_Group *)0;
 Fl_Group *grp_row1a = (Fl_Group *)0;
+
 Fl_ComboBox *opBW = (Fl_ComboBox *)0;
 Fl_ComboBox *opDSP_lo = (Fl_ComboBox *)0;
 Fl_ComboBox *opCENTER = (Fl_ComboBox *)0;
+
+Fl_Counter *opBW_A = (Fl_Counter *)0;
+Fl_Counter *opBW_B = (Fl_Counter *)0;
+
 Fl_Counter *opFilterInner = (Fl_Counter *)0;
 Fl_Counter *opFilterOuter = (Fl_Counter *)0;
+
 Fl_Button *btnDSP = (Fl_Button *)0;
 Fl_ComboBox *opDSP_hi = (Fl_ComboBox *)0;
 Fl_Button *btnFILT= (Fl_Button*)0;
@@ -273,6 +279,9 @@ Fl_ComboBox *opMODE = (Fl_ComboBox *)0;
 Fl_Group *grp_row1b = (Fl_Group *)0;
 Fl_Group *grp_row1b1 = (Fl_Group *)0;
 Fl_Light_Button *btnAttenuator = (Fl_Light_Button *)0;
+
+Fl_ComboBox *cbo_attenuator = (Fl_ComboBox *)0;
+Fl_ComboBox *cbo_preamp = (Fl_ComboBox *)0;
 
 Fl_Check_Button *btn_use_bpf_center = (Fl_Check_Button *)0;
 Fl_Group *genericMisc = (Fl_Group *)0;
@@ -1019,6 +1028,18 @@ static void cb_dual_watch(Fl_Light_Button *o, void *d) {
 static void cb_ic7610_att(Fl_ComboBox *o, void *d) {
 	progStatus.index_ic7610att = o->index();
 	index_att();
+}
+
+//static void cb_cbo_attenuator(Fl_ComboBox *o, void *d) {
+//	progStatus.attenuator = o->index();
+//	guard_lock serial(&mutex_serial);
+//	selrig->set_attenuator(progStatus.attenuator);
+//}
+
+static void cb_cbo_preamp(Fl_ComboBox *o, void *d) {
+	progStatus.preamp = o->index();
+	guard_lock serial(&mutex_serial);
+	selrig->set_preamp(progStatus.preamp);
 }
 
 static void cb_cntRIT(Hspinner*, void*) {

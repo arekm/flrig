@@ -114,6 +114,9 @@ extern Fl_Group *grp_row1a;
 
 extern Fl_ComboBox *opCENTER;
 extern Fl_ComboBox *opBW;
+extern Fl_Counter *opBW_A;
+extern Fl_Counter *opBW_B;
+
 extern Fl_Button *btnDSP;
 extern Fl_ComboBox *opDSP_lo;
 extern Fl_ComboBox *opDSP_hi;
@@ -121,6 +124,7 @@ extern Fl_Counter *opFilterInner;
 extern Fl_Counter *opFilterOuter;
 extern Fl_Button *btnFILT;
 extern Fl_Button *btnCENTER;
+
 extern Fl_ComboBox *opMODE;
 extern Fl_Group *grp_row1b;
 extern Fl_Group *grp_row1b1;
@@ -135,6 +139,9 @@ extern Fl_Light_Button *btnPTT;
 extern Fl_Box *bx_row1_expander2;
 extern Fl_Group *grp_row2;
 extern Fl_Group *grp_row2a;
+
+extern Fl_ComboBox *cbo_attenuator;
+extern Fl_ComboBox *cbo_preamp;
 
 extern Fl_Wheel_Value_Slider *sldrSQUELCH;
 extern Fl_Wheel_Value_Slider *sldrMICGAIN;

@@ -230,6 +230,9 @@ void TRACED(adjust_small_ui)
 	btn_tune_on_off->position( btn_tune_on_off->x(), y);
 	btn_tune_on_off->redraw();
 
+	cbo_preamp->resize( btnAttenuator->x(), btnAttenuator->y(), cbo_preamp->w(), btnAttenuator->h());
+	cbo_preamp->redraw();
+
 	if (selrig->has_noise_reduction) {
 		btnNOISE->show();
 	} else {
@@ -1299,7 +1302,8 @@ void TRACED(init_dsp_controls)
 		btnFILT->hide();
 		opBW->show();
 		if (selrig->name_ == rig_tci_sundx.name_ ||
-			selrig->name_ == rig_tci_sunpro.name_) {
+			selrig->name_ == rig_tci_sunpro.name_ ||
+			selrig->name_ == rig_FLEX1500.name_ ) {
 			opCENTER->clear();
 			for (int i = 0; i < tci_nbr_centers; i++)
 				opCENTER->add(TCI_centers[i]);
@@ -1907,12 +1911,19 @@ void TRACED(init_preamp_control)
 
 	if (selrig->has_preamp_control) {
 
-	   if (selrig->name_ == rig_FT891.name_) {
+		if (selrig->name_ == rig_FLEX1500.name_ ) {
+			btnAttenuator->hide();
+			btnPreamp->hide();
+			cbo_preamp->show();
+			return;
+		}
+
+		if (selrig->name_ == rig_FT891.name_) {
 			btnPreamp->label("IPO");
 			btnPreamp->redraw_label();
 		}
 
-   if (selrig->name_ == rig_PCR1000.name_) {
+		if (selrig->name_ == rig_PCR1000.name_) {
 			btnPreamp->label("AGC");
 			btnPreamp->redraw_label();
 		}
@@ -2211,7 +2222,18 @@ Slider controls TX monitor level");
 	}
 }
 
+static void cb_bw_A(Fl_Counter *, void *)
+{
+	selrig->set_bwA( opBW_A->value() );
+}
+
+static void cb_bw_B(Fl_Counter *, void *)
+{
+	selrig->set_bwB( opBW_B->value() );
+}
+
 void TRACED(init_K3_KX3_special)
+	if (!(xcvr_name == rig_K3.name_ || xcvr_name == rig_KX3.name_)) return;
 
 	if (xcvr_name == rig_K3.name_) {
 		btnB->hide();
@@ -2238,6 +2260,17 @@ void TRACED(init_K3_KX3_special)
 		btnA->show();
 		btnAswapB->show();
 	}
+
+	if (progStatus.UIsize == small_ui) {
+		opBW_A->resize(214, 103, 100, 18);
+		opBW_A->redraw();
+		opBW_B->resize(320, 103, 100, 18);
+		opBW_B->redraw();
+	}
+	opBW_A->callback((Fl_Callback*)cb_bw_A);
+	opBW_A->show();
+	opBW_B->callback((Fl_Callback*)cb_bw_B);
+	opBW_B->show();
 }
 
 extern void read_menus();

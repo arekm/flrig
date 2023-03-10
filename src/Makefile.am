@@ -124,6 +124,7 @@ flrig_SOURCES += \
 	cwio/cwio.cxx \
 	cwio/morse.cxx \
 	cwio/cwioUI.cxx \
+	cwio/precise_time.cxx \
 	cmedia/cmedia.cxx \
 	cmedia/hid.cxx \
 	cmedia/tmate2.cxx \
@@ -139,7 +140,6 @@ flrig_SOURCES += \
 	rigs/rigs.cxx \
 	rigs/elad/FDMDUO.cxx \
 	rigs/icom/ICbase.cxx \
-	rigs/icom/IC_PBT.cxx \
 	rigs/icom/IC703.cxx \
 	rigs/icom/IC705.cxx \
 	rigs/icom/IC706MKIIG.cxx \
@@ -337,7 +337,6 @@ EXTRA_DIST = \
 	include/hid_win.h \
 	include/elad/FDMDUO.h \
 	include/icom/ICbase.h \
-	include/icom/IC_PBT.h \
 	include/icom/IC703.h \
 	include/icom/IC705.h \
 	include/icom/IC706MKIIG.h \

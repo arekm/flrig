@@ -25,15 +25,10 @@
 
 #include "icom/IC746.h"
 
-#include "icom/IC_PBT.h"
-
 class RIG_IC7300 : public RIG_ICOM  {
 public:
 	RIG_IC7300();
-	~RIG_IC7300(){
-		delete inner;
-		delete outer;
-	}
+	~RIG_IC7300(){}
 
 	bool CW_sense;
 
@@ -77,10 +72,6 @@ public:
 
 	int  get_pbt_inner();
 	int  get_pbt_outer();
-
-	void set_min_max_pbt(int);
-	ICPBT *inner;
-	ICPBT *outer;
 
 	const char *FILT(int val);
 	const char *nextFILT();
@@ -154,10 +145,12 @@ public:
 	void set_preamp(int val);
 	int  get_preamp();
 	int  next_preamp();
+	const char * PRE_label();
 
 	void set_attenuator(int val);
 	int  get_attenuator();
 	int  next_attenuator();
+	const char * ATT_label();
 
 	void set_noise(bool val);
 	int  get_noise();

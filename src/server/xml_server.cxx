@@ -1562,15 +1562,24 @@ public:
 
 		PTT = int(params[0]);
 		xml_trace(1, (PTT ? "rig_ptt ON" : "rig_ptt OFF"));
-		if (ptt_pending) {
-			ptt_pending = false;
-			return;
-		}
+
 		rigPTT(PTT);
-		Fl::awake(update_UI_PTT);
+		{
+			bool get = ptt_state();
+			int cnt = 0;
+			while ((get != PTT) && (cnt++ < 100)) {
+				MilliSleep(10);
+				get = ptt_state();
+			}
+			PTT = get;
+			std::stringstream s;
+			s << "ptt returned " << get << " in " << cnt * 10 << " msec";
+			xml_trace(1, s.str().c_str());
+			Fl::awake(update_UI_PTT);
+		}
 	}
 
-	std::string help() { return std::string("sets PTT on (1) or off (0), NO read request"); }
+	std::string help() { return std::string("sets PTT on (1) or off (0)"); }
 
 } rig_set_ptt(&rig_server);
 
@@ -3191,19 +3200,19 @@ public:
 // Set cwio transmit on (1) or off (0)
 //------------------------------------------------------------------------------
 
-//static void set_cwio_send_button(void *val)
-//{
-//	if (val == (void *)1) {
-//		btn_cwioSEND->value(1);
-//	} else {
-//		btn_cwioSEND->value(0);
-//		guard_lock lck(&cwio_text_mutex);
+static void set_cwio_send_button(void *val)
+{
+	if (val == (void *)1) {
+		btn_cwioSEND->value(1);
+	} else {
+		btn_cwioSEND->value(0);
+		guard_lock lck(&cwio_text_mutex);
 //		cwio_text.clear();
-//	}
-//	btn_cwioSEND->redraw();
-//}
+		cwio_clear_text();
+	}
+	btn_cwioSEND->redraw();
+}
 
-/*
 class rig_set_verify_cwio_send : public XmlRpcServerMethod {
 public:
 	rig_set_verify_cwio_send(XmlRpcServer* s) : XmlRpcServerMethod("rig.cwio_send", s) {}
@@ -3217,7 +3226,6 @@ public:
 	std::string help() { return std::string("sets cwio transmit on (1) or off (0)"); }
 
 } rig_set_verify_cwio_send(&rig_server);
-*/
 
 //------------------------------------------------------------------------------
 
@@ -3333,8 +3341,7 @@ struct MLIST {
 	{ "rig.shutdown",     "i:n", "shutdown xcvr & flrig" },
 	{ "rig.cwio_set_wpm", "n:i", "set cwio WPM" },
 	{ "rig.cwio_text",    "i:s", "send text via cwio interface" },
-//	{ "rig.cwio_char",    "n:i", "send char via cwio interface" },
-//	{ "rig.cwio_send",    "n:i", "cwio transmit 1/0 (on/off)"},
+	{ "rig.cwio_send",    "n:i", "cwio transmit 1/0 (on/off)"},
 	{ "rig.fskio_text",   "i:s", "send text via fskio interface" },
 
 	{ "rig.mod_vfoA",     "d:d", "modify vfo A +/- NNN Hz" },

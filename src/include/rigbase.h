@@ -45,6 +45,7 @@ struct XCVR_STATE {
 	unsigned long long freq;
 	int  imode;
 	int  iBW;
+	int  bw_val;
 	int  FilterInner;
 	int  FilterOuter;
 	int  filter;
@@ -100,6 +101,7 @@ struct XCVR_STATE {
 		squelch = 0;
 		compression = 0;
 		compON = 0;
+		bw_val = 0;
 	}
 	XCVR_STATE(unsigned long long a, int b, int c, int d) {
 		XCVR_STATE();
@@ -191,9 +193,11 @@ public:
 
 	int  modeA;
 	int  bwA;
+	int  bwA_val;
 	unsigned long long freqA;
 	int  modeB;
 	int  bwB;
+	int  bwB_val;
 	unsigned long long freqB;
 	int  precision;
 	int  ndigits;
@@ -375,8 +379,10 @@ public:
 
 	virtual void set_bwA(int val) {A.iBW = val;}
 	virtual int  get_bwA() {return A.iBW;}
+	virtual int  get_bwA_val() { return bwA_val; }
 	virtual void set_bwB(int val) {B.iBW = val; set_bwA(val);}
 	virtual int  get_bwB() {return B.iBW;}
+	virtual int  get_bwB_val() { return bwB_val; }
 	virtual int  adjust_bandwidth(int m) {return 0;}
 	virtual int  def_bandwidth(int m) {return 0;}
 	virtual const char **bwtable(int m) {return bandwidths_;}
@@ -447,6 +453,7 @@ int tune_;
 		return atten_level;
 	}
 	virtual int  get_attenuator() {return atten_level;}
+	virtual const char *ATT_label() { return "ATT"; }
 
 	virtual void set_preamp(int val) {preamp_level = val;}
 	virtual int  next_preamp() { 
@@ -455,6 +462,7 @@ int tune_;
 		return preamp_level;
 	}
 	virtual int  get_preamp() {return preamp_level;}
+	virtual const char *PRE_label() { return "PRE"; }
 
 // CTCSS tones / offset
 	virtual void set_tones(int tx_tone, int rx_tone) { return; }

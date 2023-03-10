@@ -97,8 +97,8 @@ const char *IC7300_am_bws[] = {
 "200",   "400",  "600",  "800", "1000", "1200", "1400", "1600", "1800", "2000",
 "2200", "2400", "2600", "2800", "3000", "3200", "3400", "3600", "3800", "4000",
 "4200", "4400", "4600", "4800", "5000", "5200", "5400", "5600", "5800", "6000",
-"6200", "6400", "6600", "6800", "7000", "7200", "7400", "7600", "7800", "8000",
-"8200", "8400", "8600", "8800", "9000", "9200", "9400", "9600", "9800", "10K", NULL };
+"6200", "6400", "6600", "6800", "7000", "7300", "7400", "7300", "7800", "8000",
+"8200", "8400", "8600", "8800", "9000", "9200", "9400", "9600", "9800", "10000", NULL };
 static int IC7300_bw_vals_AM[] = {
  0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
 10,11,12,13,14,15,16,17,18,19,
@@ -107,7 +107,7 @@ static int IC7300_bw_vals_AM[] = {
 40,41,42,43,44,45,46,47,48,49
 WVALS_LIMIT};
 
-const char *IC7300_fm_bws[] = { "15K", NULL };
+const char *IC7300_fm_bws[] = { "FIXED", NULL };
 static int IC7300_bw_vals_FM[] = { 1, WVALS_LIMIT};
 
 static GUI IC7300_widgets[]= {
@@ -153,8 +153,6 @@ void RIG_IC7300::initialize()
 
 	choice_rTONE->activate();
 	choice_tTONE->activate();
-
-	set_min_max_pbt(A.iBW);
 
 }
 
@@ -265,9 +263,6 @@ RIG_IC7300::RIG_IC7300() {
 	can_synch_clock = true;
 
 	CW_sense = 0; // CW is LSB
-
-	inner = new ICPBT;
-	outer = new ICPBT;
 
 //	progStatus.gettrace   = 
 //	progStatus.settrace   = 
@@ -927,34 +922,6 @@ int RIG_IC7300::get_split()
 	return split;
 }
 
-static	int pbt_min = 0,
-		pbt_max = 0,
-		pbt_step = 25;
-void UI_set_pbt_controls(void *)
-{
-	sldrINNER->minimum(pbt_min);
-	sldrINNER->maximum(pbt_max);
-	sldrINNER->step(pbt_step);
-
-	sldrOUTER->minimum(pbt_min);
-	sldrOUTER->maximum(pbt_max);
-	sldrOUTER->step(pbt_step);
-}
-
-void RIG_IC7300::set_min_max_pbt(int iBW)
-{
-	if (!inner) return;
-	int min, max, step;
-	std::string bw = bandwidths_[iBW]; //opBW->value();
-	inner->min_max_step(bw, min, max, step);
-	if (pbt_min != min || pbt_max != max || pbt_step != step) {
-		pbt_min = min;
-		pbt_max = max;
-		pbt_step = step;
-		Fl::awake(UI_set_pbt_controls);
-	}
-}
-
 int RIG_IC7300::get_bwA()
 {
 	if (A.imode == 3 || A.imode == 11) return 0; // FM, FM-D
@@ -980,8 +947,6 @@ int RIG_IC7300::get_bwA()
 	if (bwval != A.iBW) {
 		A.iBW = bwval;
 		mode_bwA[A.imode] = bwval;
-		if (current_vfo == onA)
-			set_min_max_pbt(A.iBW);
 	}
 
 	if (current_vfo == onB) selectB();
@@ -994,7 +959,6 @@ void RIG_IC7300::set_bwA(int val)
 //	set_trace(1, "set_bwA()");
 
 	if (A.imode == 3 || A.imode == 11) return; // FM, FM-D
-	if (A.iBW == val) return;
 
 	A.iBW = val;
 
@@ -1015,9 +979,6 @@ void RIG_IC7300::set_bwA(int val)
 	set_pbt_outer(progStatus.pbt_outer);
 
 	if (current_vfo == onB) selectB();
-
-	if (current_vfo == onA)
-		set_min_max_pbt(A.iBW);
 }
 
 int RIG_IC7300::get_bwB()
@@ -1045,8 +1006,6 @@ int RIG_IC7300::get_bwB()
 	if (bwval != B.iBW) {
 		B.iBW = bwval;
 		mode_bwB[B.imode] = bwval;
-		if (current_vfo == onB)
-			set_min_max_pbt(B.iBW);
 	}
 
 	if (current_vfo == onA) selectA();
@@ -1058,8 +1017,6 @@ void RIG_IC7300::set_bwB(int val)
 {
 //	set_trace(1, "set_bwB()");
 	if (B.imode == 3 || B.imode == 11) return; // FM, FM-D
-	if (val == B.iBW) return;
-
 	B.iBW = val;
 
 	int current_vfo = inuse;
@@ -1079,9 +1036,6 @@ void RIG_IC7300::set_bwB(int val)
 	set_pbt_outer(progStatus.pbt_outer);
 
 	if (current_vfo == onA) selectA();
-
-	if (current_vfo == onB)
-		set_min_max_pbt(B.iBW);
 }
 
 // LSB  USB  AM   FM   CW  CW-R  RTTY  RTTY-R  LSB-D  USB-D  AM-D  FM-D
@@ -1801,6 +1755,19 @@ void RIG_IC7300::get_rf_min_max_step(double &min, double &max, double &step)
 	min = 0; max = 100; step = 1;
 }
 
+const char *RIG_IC7300::PRE_label()
+{
+	switch (preamp_level) {
+		case 0: default:
+			return "PRE"; break;
+		case 1:
+			return "Amp 1"; break;
+		case 2:
+			return "Amp 2"; break;
+	}
+	return "PRE";
+}
+
 int RIG_IC7300::next_preamp()
 {
 	if (atten_level == 1)
@@ -1808,6 +1775,7 @@ int RIG_IC7300::next_preamp()
 	switch (preamp_level) {
 		case 0: return 1;
 		case 1: return 2;
+		
 		case 2: return 0;
 	}
 	return 0;
@@ -1817,33 +1785,24 @@ void RIG_IC7300::set_preamp(int val)
 {
 	if (val) {
 		atten_level = 0;
-		atten_label("ATT", false);
 	}
 
 	cmd = pre_to;
 	cmd += '\x16';
 	cmd += '\x02';
 
-	preamp_level = val;
-	switch (val) {
-		case 1: 
-			preamp_label("Amp 1", true);
-			break;
-		case 2:
-			preamp_label("Amp 2", true);
-			break;
-		case 0:
-		default:
-			preamp_label("PRE", false);
-	}
-
-	cmd += (unsigned char)preamp_level;
+	cmd += (unsigned char)val;
 	cmd.append( post );
 	set_trace(1, "set_preamp");
 	waitFB(	(preamp_level == 0) ? "set Preamp OFF" :
 			(preamp_level == 1) ? "set Preamp Level 1" :
 			"set Preamp Level 2");
 	seth();
+	int tries = 50;
+	while (get_preamp() != val && tries) {
+		MilliSleep(1);
+		tries--;
+	}
 }
 
 int RIG_IC7300::get_preamp()
@@ -1863,29 +1822,24 @@ int RIG_IC7300::get_preamp()
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
 			preamp_level = replystr[p+6];
-			if (preamp_level == 1) {
-				preamp_label("Amp 1", preamp_level);
-			} else if (preamp_level == 2) {
-				preamp_label("Amp 2", preamp_level);
-			} else {
-				preamp_level = 0;
-				preamp_label("PRE", preamp_level);
-			}
 		}
 	}
 	return preamp_level;
+}
+
+const char *RIG_IC7300::ATT_label()
+{
+	if (atten_level == 1) return "20 dB";
+	return "ATT";
 }
 
 void RIG_IC7300::set_attenuator(int val)
 {
 	if (val) {
 		atten_level = 1;
-		atten_label("20 dB", atten_level);
 		preamp_level = 0;
-		preamp_label("PRE", 0);
 	} else {
 		atten_level = 0;
-		atten_label("ATT", atten_level);
 	}
 
 	cmd = pre_to;
@@ -1920,10 +1874,8 @@ int RIG_IC7300::get_attenuator()
 		if (p != std::string::npos) {
 			if (replystr[p+5] == 0x20) {
 				atten_level = 1;
-				atten_label("20 dB", atten_level);
 			} else {
 				atten_level = 0;
-				atten_label("ATT", atten_level);
 			}
 		}
 	}
@@ -2335,18 +2287,9 @@ int  RIG_IC7300::agc_val()
 
 void RIG_IC7300::set_pbt_inner(int val)
 {
-	std::string bw = opBW->value();
-
-	int mode = (inuse == onB ? B.imode : A.imode);
-	if (mode == 3 || mode == 11 || bw == "15K") return;
-
-	int pbt = progStatus.pbt_inner;
-
 	cmd = pre_to;
 	cmd.append("\x14\x07");
-
-	cmd.append(inner->to_bcd(bw, pbt));
-
+	cmd.append(bcd255(val + 50));
 	cmd.append(post);
 	set_trace(1, "set_pbt_inner()");
 	waitFB("set PBT inner");
@@ -2355,39 +2298,18 @@ void RIG_IC7300::set_pbt_inner(int val)
 
 void RIG_IC7300::set_pbt_outer(int val)
 {
-	std::string bw = opBW->value();
-
-	int mode = (inuse == onB ? B.imode : A.imode);
-	if (mode == 3 || mode == 11 || bw == "15K") return;
-
-	int pbt = progStatus.pbt_outer;
-
 	cmd = pre_to;
 	cmd.append("\x14\x08");
-
-	cmd.append(outer->to_bcd(bw, pbt));
-
+	cmd.append(bcd255(val + 50));
 	cmd.append(post);
 	set_trace(1, "set_pbt_outer()");
 	waitFB("set PBT outer");
 	seth();
-
-//	cmd = pre_to;
-//	cmd.append("\x14\x08");
-//	cmd.append(bcd255(val + 50));
-//	cmd.append(post);
-//	set_trace(1, "set_pbt_outer()");
-//	waitFB("set PBT outer");
-//	seth();
 }
 
 int RIG_IC7300::get_pbt_inner()
 {
 	int val = 0;
-	if (!inner) return val;
-	int mode = (inuse == onB ? B.imode : A.imode);
-	if (mode == 3 || mode == 11) return 0;
-
 	std::string cstr = "\x14\x07";
 	std::string resp = pre_fm;
 	resp.append(cstr);
@@ -2402,8 +2324,7 @@ int RIG_IC7300::get_pbt_inner()
 	if (ret) {
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
-			std::string bw = opBW->value();
-			val = inner->to_pbt(bw, replystr.substr(p+6, 2));
+			val = num100(replystr.substr(p+6)) - 50;
 		}
 	}
 
@@ -2413,9 +2334,6 @@ int RIG_IC7300::get_pbt_inner()
 int RIG_IC7300::get_pbt_outer()
 {
 	int val = 0;
-	if (!outer) return val;
-	int mode = (inuse == onB ? B.imode : A.imode);
-	if (mode == 3 || mode == 11) return 0;
 	std::string cstr = "\x14\x08";
 	std::string resp = pre_fm;
 	resp.append(cstr);
@@ -2430,18 +2348,9 @@ int RIG_IC7300::get_pbt_outer()
 	if (ret) {
 		size_t p = replystr.rfind(resp);
 		if (p != std::string::npos) {
-			std::string bw = opBW->value();
-			val = inner->to_pbt(bw, replystr.substr(p+6, 2));
+			val = num100(replystr.substr(p+6)) - 50;
 		}
 	}
-
-//	if (ret) {
-//		size_t p = replystr.rfind(resp);
-//		if (p != std::string::npos) {
-//			val = num100(replystr.substr(p+6)) - 50;
-//		}
-//	}
-
 	return val;
 }
 

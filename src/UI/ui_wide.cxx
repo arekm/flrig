@@ -424,6 +424,24 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 				opFilterOuter->tooltip("Outer cutoff");
 				opFilterOuter->hide();
 
+				opBW_A = new Fl_Counter(xpos + 20, ypos, w1a - 20, 20, _("BW vfoA"));
+				opBW_A->minimum(0);
+				opBW_A->maximum(9990);
+				opBW_A->step(10);
+				opBW_A->lstep(100);
+				opBW_A->align(Fl_Align(FL_ALIGN_LEFT));
+				opBW_A->tooltip("BW vfoA");
+				opBW_A->hide();
+
+				opBW_B = new Fl_Counter(xpos + 20, ypos, w1a - 20, 20, _("BW vfoB"));
+				opBW_B->minimum(0);
+				opBW_B->maximum(9990);
+				opBW_B->step(10);
+				opBW_B->lstep(100);
+				opBW_B->align(Fl_Align(FL_ALIGN_LEFT));
+				opBW_B->tooltip("BW vfoB");
+				opBW_B->hide();
+
 				opMODE = new Fl_ComboBox(
 					opBW->x() + opBW->w() + 2, ypos, 
 					w1a, 20, _("Mode"));
@@ -463,6 +481,18 @@ Fl_Group *wide_main_group(int X, int Y, int W, int H)
 						btnAttenuator->down_box(FL_THIN_DOWN_BOX);
 						btnAttenuator->labelsize(12);
 						btnAttenuator->callback((Fl_Callback*)cb_btnAttenuator);
+
+						cbo_preamp = new Fl_ComboBox(bx_row1b1a->x() + bx_row1b1a->w(), ypos, 140, 20, "");
+						cbo_preamp->tooltip(_("Preamp in dB"));
+						cbo_preamp->labelsize(12);
+						cbo_preamp->add("-10 dB|0 dB|10 dB|20 dB|30 dB");
+						cbo_preamp->color(FL_BACKGROUND2_COLOR);
+						cbo_preamp->selection_color(FL_BACKGROUND_COLOR);
+						cbo_preamp->align(FL_ALIGN_LEFT);
+						cbo_preamp->index(progStatus.preamp);
+						cbo_preamp->readonly();
+						cbo_preamp->callback((Fl_Callback*)cb_cbo_preamp);
+						cbo_preamp->hide();
 
 						btnPreamp = new Fl_Light_Button(
 							btnAttenuator->x() + btnAttenuator->w() + 2, ypos, 
