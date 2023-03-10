@@ -1,7 +1,14 @@
+2023-03-10  dave-w1hkj  <w1hkj@bellsouth.net>
+
+	c6cbaacc: Version 1.4.8
+
+2023-03-10  Harry McGavran  <w5pny@w5pny.com>
+
+	e0d968c6: Remove K4 debug lines
+
 2023-03-08  dave-w1hkj  <w1hkj@bellsouth.net>
 
-	d5debf9d: alpha
-	fa5e9cff: Window decoration
+	fe2bbc5c: Window decoration
 	1c597f1e: PTT via xmlrpc
 	823d2cea: FC LEAVE event
 	e257978b: socket address
