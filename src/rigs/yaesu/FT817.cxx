@@ -28,6 +28,8 @@
 // FT817
 //=============================================================================
 
+#define FT817_WAIT 250
+
 static const char FT817name_[] = "FT-817";
 static std::vector<std::string>FT817modes_;
 static const char *vFT817modes_[] = {
@@ -85,7 +87,7 @@ void RIG_FT817::init_cmd()
 	cmd = "00000";
 	replystr = "00000";
 	for (size_t i = 0; i < 5; i++) cmd[i] = replystr[i] = 0;
-	MilliSleep(5);  // Needed for the old slow '817
+//	MilliSleep(5);  // Needed for the old slow '817
 }
 
 void RIG_FT817::selectA()
@@ -119,13 +121,7 @@ unsigned long long RIG_FT817::get_vfoA()
 
 	init_cmd();
 	cmd[4] = 0x03;
-	int ret = 0;
-	int repeat = 5;
-	do {
-		ret = waitN(5, 100, "get vfoA", HEX);
-		getthex("get_vfoA");
-		MilliSleep(100);
-	} while (ret < 5 && repeat--);
+	int ret = waitN(5, FT817_WAIT, "get vfoA", HEX);
 
 	if (ret < 5) {
 		gett("get vfoA FAILED");
@@ -154,8 +150,8 @@ void RIG_FT817::set_vfoA (unsigned long long freq)
 	freq /=10; // 817 does not support 1 Hz resolution
 	cmd = to_bcd(freq, 8);
 	cmd += 0x01;
-	sendCommand(cmd);
-	setthex("set_vfoA");
+	sendCommand(cmd, 1, 0);
+	setthexcmd(__func__);
 }
 
 int RIG_FT817::get_modeA()
@@ -173,16 +169,15 @@ void RIG_FT817::set_modeA(int val)
 	init_cmd();
 	cmd[0] = FT817_mode_val[val];
 	cmd[4] = 0x07;
-	sendCommand(cmd);
-	setthex("set_modeA");
-
+	sendCommand(cmd, 1, 0);
+	setthexcmd(__func__);
+	MilliSleep(20);
 	get_vfoA();
-	int n = 0;
-	while (modeA != val && n++ < 10) {
+	if (modeA != val) {
 		MilliSleep(50);
 		get_vfoA();
 	}
-	if (n == 10) LOG_ERROR("set_modeA failed");
+	if (modeA != val) LOG_ERROR("set_modeA failed");
 }
 
 // VFO B ===============================================================
@@ -191,13 +186,8 @@ unsigned long long RIG_FT817::get_vfoB ()
 	if (inuse == onA) return freqB;
 	init_cmd();
 	cmd[4] = 0x03;
-	int ret = 0;
-	int repeat = 5;
-	do {
-		ret = waitN(5, 100, "get vfoB", HEX);
-		getthex("get_vfoB");
-		MilliSleep(100);
-	} while (ret < 5 && repeat--);
+	int ret = waitN(5, FT817_WAIT, "get vfoB", HEX);
+	getthex("get_vfoB");
 
 	if (ret < 5) {
 		gett("get vfoB FAILED");
@@ -226,8 +216,8 @@ void RIG_FT817::set_vfoB (unsigned long long freq)
 	freq /=10; // 817 does not support 1 Hz resolution
 	cmd = to_bcd(freq, 8);
 	cmd += 0x01;
-	sendCommand(cmd);
-	setthex("set_vfoB");
+	sendCommand(cmd, 1, 0);
+	setthexcmd(__func__);
 }
 
 int RIG_FT817::get_modeB()
@@ -240,16 +230,15 @@ void RIG_FT817::set_modeB(int val)
 	init_cmd();
 	cmd[0] = FT817_mode_val[val];
 	cmd[4] = 0x07;
-	sendCommand(cmd);
-	setthex("set_modeB");
-
+	sendCommand(cmd, 1, 0);
+	setthexcmd(__func__);
+	MilliSleep(100);
 	get_vfoB();
-	int n = 0;
-	while (modeB != val && n++ < 10) {
-		MilliSleep(50);
+	if (modeB != val) {
+		MilliSleep(100);
 		get_vfoB();
 	}
-	if (n == 10) LOG_ERROR("set_modeB failed");
+	if (modeB != val) LOG_ERROR("set_modeB failed");
 }
 
 
@@ -260,9 +249,14 @@ void RIG_FT817::set_PTT_control(int val)
 	init_cmd();
 	if (val) cmd[4] = 0x08;
 	else	 cmd[4] = 0x88;
-	sendCommand(cmd);
-	setthex("set_PTT_control");
+	sendCommand(cmd, 1, 0);
+	setthexcmd(__func__);
 	ptt_ = val;
+}
+
+int RIG_FT817::get_PTT()
+{
+	return ptt_;
 }
 
 // mapping for smeter and power out
@@ -322,8 +316,8 @@ int  RIG_FT817::get_alc()
 int  RIG_FT817::get_smeter()
 {
 	init_cmd();
-	cmd[4] = 0xE7;
-	int ret = waitN(1, 100, "get smeter", HEX);
+	cmd[4] = 0xE7; // get receive status
+	int ret = waitN(1, FT817_WAIT, "get smeter", HEX);
 	getthex("get_smeter");
 	if (!ret) return 0;
 	int sval = replystr[0] & 0x0F;
@@ -338,8 +332,8 @@ void RIG_FT817::set_split(bool val)
 	if (val) cmd[4] = 0x02;
 	else     cmd[4] = 0x82;
 	split = val;
-	sendCommand(cmd);
-	setthex("set_split");
+	sendCommand(cmd, 1, 0);
+	setthexcmd(__func__);
 	return;
 }
 
@@ -349,7 +343,7 @@ int  RIG_FT817::get_split()
 	if (!PTT) return split;
 	init_cmd();
 	cmd[4] = 0xF7; // get transmit status
-	int ret = waitN(1, 100, "get TX status", HEX);
+	int ret = waitN(1, FT817_WAIT, "get TX status", HEX);
 	getthex("get_split");
 	if (ret == 0) return 0;
 	split = (replystr[0] & 0x20) == 0x20;

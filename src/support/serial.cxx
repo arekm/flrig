@@ -481,6 +481,11 @@ int  Cserial::ReadBuffer (std::string &buf, int nchars, std::string find1, std::
 		MilliSleep(1);
 	}
 
+	snprintf(traceinfo, sizeof(traceinfo), "serial read [%lld msec] (%u): %s",
+		zmsec() - start, (unsigned int)buf.length(), 
+		str2hex(buf.c_str(),buf.length()) );
+	ser_trace(1, traceinfo);
+
 	ullint readtime = zmsec() - start;
 
 	if (timedout) {

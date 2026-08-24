@@ -1255,11 +1255,11 @@ void set_ptt(void *d)
 
 int check_ptt()
 {
-	if (selrig->name_ == rig_FT817.name_ ||
+/*	if (selrig->name_ == rig_FT817.name_ ||
 		selrig->name_ == rig_FT817BB.name_ ||
 		selrig->name_ == rig_FT818ND.name_ ) {
 		return PTT;
-	}
+	} */
 	return ptt_state();
 //	PTT = ptt_state();
 //	xml_A.update_ptt(PTT);

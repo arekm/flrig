@@ -341,6 +341,11 @@ void RIG_FT817BB::set_PTT_control(int val)
 	ptt_ = val;
 }
 
+int RIG_FT817BB::get_PTT()
+{
+	return ptt_;
+}
+
 // mapping for smeter and power out
 static int smeter_map[] = {
 0, 7, 13, 19, 25, 30, 35, 40, 45, 50, 55, 61, 68, 77, 88, 100

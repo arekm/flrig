@@ -103,6 +103,15 @@ extern void open_config_trace_dialog();
 	set_trace(5, str, "S: ", hex1.c_str(), " R: ", hex2.c_str()); \
 }
 
+extern std::string respstr;
+#define setthexcmd(str) { \
+	static std::string hex1; \
+	hex1 = str2hex(cmd.c_str(), cmd.length()); \
+	static std::string hex2; \
+	hex2 = str2hex(respstr.c_str(), respstr.length()); \
+	set_trace(5, str, "S: ", hex1.c_str(), " R: ", hex2.c_str()); \
+}
+
 #define seth() { \
 	static std::string hex1; \
 	hex1 = str2hex(cmd.c_str(), cmd.length()); \

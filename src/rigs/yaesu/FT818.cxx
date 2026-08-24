@@ -269,9 +269,14 @@ void RIG_FT818ND::set_PTT_control(int val)
 	init_cmd();
 	if (val) cmd[4] = 0x08;
 	else	 cmd[4] = 0x88;
-	sendCommand(cmd);
-	setthex("set_PTT_control");
+	sendCommand(cmd, 1, 0);
+	setthexcmd(__func__);
 	ptt_ = val;
+}
+
+int RIG_FT818ND::get_PTT()
+{
+	return ptt_;
 }
 
 // mapping for smeter and power out

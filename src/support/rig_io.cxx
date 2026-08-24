@@ -164,29 +164,41 @@ void assignReplyStr(std::string val)
 std::string respstr;
 #define RXBUFFSIZE 100
 
+int readn = 0;
+
 int readResponse(std::string req1, std::string req2)
 {
 	int numread = 0;
+	int numtemp;
+	std::string tempstr;
 
 	respstr.clear();
+	if (readn == 0) return 0;
 
 	int loop = 100;
 	do {
+		tempstr.clear();
 		if (progStatus.use_tcpip)
-			numread = read_from_remote(respstr);
+			numtemp = read_from_remote(tempstr);
 		else
-			numread = RigSerial->ReadBuffer(respstr, RXBUFFSIZE, req1, req2);
+			numtemp = RigSerial->ReadBuffer(tempstr, readn - numread, req1, req2);
 
-		if (!req1.empty() && respstr.find(req1) != std::string::npos) break;
-		if (!req2.empty() && respstr.find(req2) != std::string::npos) break;
+		if (numtemp) {
+			numread += numtemp;
+			respstr.append(tempstr);
+		}
+		if (!req1.empty() && tempstr.find(req1) != std::string::npos) break;
+		if (!req2.empty() && tempstr.find(req2) != std::string::npos) break;
 
-		MilliSleep(10);
+		if (req1.empty() && req2.empty() && (numread >= readn)) break;
+
+		MilliSleep(1);
 
 	} while(--loop > 0);
 
-//std::cout << "readResponse:" << std::endl;
-//std::cout << "req1: " << str2hex(req1.c_str(), req1.length()) << ", req2: " << str2hex(req2.c_str(), req2.length()) << std::endl;
-//std::cout << "resp: " << numread << ", " << str2hex(respstr.c_str(), respstr.length()) << std::endl;
+	//std::cout << "readResponse:" << std::endl;
+	//std::cout << "req1: " << str2hex(req1.c_str(), req1.length()) << ", req2: " << str2hex(req2.c_str(), req2.length()) << std::endl;
+	std::cout << ztime() << " " << __func__ << " " << numread << " : " << str2hex(respstr.c_str(), respstr.length()) << std::endl;
 
 	LOG_DEBUG("rsp:%3d, %s", numread, str2hex(respstr.c_str(), respstr.length()));
 	return numread;
@@ -218,6 +230,7 @@ int sendCommand (std::string s, int nread, int wait)
 	}
 
 	if (progStatus.use_tcpip) {
+		readn = nread;
 		readResponse();
 		send_to_remote(s);
 		int timeout = 
@@ -229,6 +242,7 @@ int sendCommand (std::string s, int nread, int wait)
 			Fl::awake();
 		}
 		if (nread == 0) return 0;
+		readn = nread;
 		return readResponse();
 	}
 
@@ -240,8 +254,11 @@ int sendCommand (std::string s, int nread, int wait)
 
 	LOG_DEBUG("cmd:%3d, %s", (int)s.length(), str2hex(s.data(), s.length()));
 
+//std::cout << ztime() << " [" << wait << "] " << __func__ << " " << str2hex(s.data(), s.length()) << std::endl;
+
 	RigSerial->FlushBuffer();
 	RigSerial->WriteBuffer(s.c_str(), numwrite);
+//std::cout << ztime() << " flushed / wrote " << std::endl;
 
 	int timeout = wait;
 	while (timeout > 0) {
@@ -250,9 +267,10 @@ int sendCommand (std::string s, int nread, int wait)
 		timeout -= 10;
 		Fl::awake();
 	}
-
+//std::cout << ztime() << " send done" << std::endl;
 	if (nread == 0) return 0;
 
+	readn = nread;
 	return readResponse();
 }
 
@@ -321,6 +339,7 @@ bool waitCommand(
 	static char sztemp[100];
 	int waited = 0;
 	while (waited < msec) {
+		readn = nread;
 		if (readResponse())
 			returned.append(respstr);
 		if (	((int)returned.length() >= nread) || 
@@ -361,6 +380,7 @@ int waitResponse(int timeout)
 		return 0;
 
 	MilliSleep(10);
+	readn = 1;
 	if (!(n = readResponse(";", "\xFD"))) {
 		while (timeout > 0) {
 			if (timeout > 10) MilliSleep(10);

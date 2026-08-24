@@ -1911,37 +1911,32 @@ public:
 		}
 
 		int val = int(params[0]);
+		std::stringstream s;
+		long start = zmsec();
 
-//		long start = zmsec();
-//std::cout << "================================" << std::endl;
-//std::cout << ztime() << " rig.set_ptt " << (val ? "ON  " : "OFF ") << std::endl;
+		s << ztime();
+		#ifdef HAS_XMLRPC_CLIENT_ID
+			s << " [" << XmlRpc::client_id << "]";
+		#endif
+		s << " rig.set_ptt " << (val ? "ON " : "OFF ");
 
 		{
 			guard_lock ser_lock (&mutex_serial, "xml set ptt");
-//std::cout << ztime() << " gl: " << zmsec() - start << std::endl;
 			int n = 0;
+			rigPTT(val);
 			for (n = 0; n < 20; n++) {
-				rigPTT(val);
-//std::cout << ztime() << " st: " << zmsec() - start << std::endl; 
-//				MilliSleep(5);
 				if (val == check_ptt()) break;
-//std::cout << ztime() << " rp: " << zmsec() - start << std::endl; 
 				MilliSleep(5);
 			}
-			if (n == 10) {
-//std::cout << ztime() << " PTT FAILURE!!" << std::endl;
-			} else {
-//std::cout << ztime() << " rd: " << n + 1 << " [ " << zmsec() - start << " msec ]" << std::endl;
-//if (zmsec() - start >= 100)
-//	std::cout << "###################################################" << std::endl;
+			if (n < 20) {
 				PTT = val;
 				xml_A.update_ptt(PTT);
 				Fl::awake(update_UI_PTT);
 			}
-//std::cout << "---------------------------------" << std::endl;
 		}
+		s << " [ " << zmsec() - start << " msec ]";
 
-//		xml_trace(1, s.str().c_str());
+		xml_trace(1, s.str().c_str());
 	}
 
 	std::string help() { return std::string("sets PTT on (1) or off (0), waits for state change"); }
