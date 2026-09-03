@@ -19,9 +19,9 @@ AC_DEFUN([AC_FLRIG_BUILD_INFO], [
   FLRIG_BUILD_CXXFLAGS="$FLTK_CFLAGS -I\$(srcdir) -I\$(srcdir)/include  \
 $X_CFLAGS -pipe -Wall -fexceptions $OPT_CFLAGS $DEBUG_CFLAGS $PTW32_CFLAGS"
 
-#  if test "x$ac_cv_libgpiod" = "xyes"; then
-    FLRIG_BUILD_CXXFLAGS = "$LIBGPIOD_CFLAGS $FLRIG_BUILD_CXXFLAGS"
-#  fi
+  if test "x$ac_cv_libgpiod" = "xyes"; then
+    FLRIG_BUILD_CXXFLAGS="$LIBGPIOD_CFLAGS $FLRIG_BUILD_CXXFLAGS"
+  fi
 
   if test "x$ac_cv_flxmlrpc" != "xyes"; then
     FLRIG_BUILD_CXXFLAGS="-I\$(srcdir)/xmlrpcpp $FLRIG_BUILD_CXXFLAGS"
