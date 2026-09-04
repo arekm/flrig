@@ -139,6 +139,50 @@ endif()
 
 add_subdirectory(src)
 
+# ---- Windows NSIS installer ---------------------------------------------
+# Preserve the established flrig installer rather than introducing a second
+# packaging format.  The existing data/win32/fl_app.nsi script remains the
+# authoritative NSIS recipe; CMake supplies the same definitions that the
+# Autotools mknsisinst.sh wrapper supplies.
+if(WIN32)
+    find_program(MAKENSIS_EXECUTABLE NAMES makensis)
+
+    set(FLRIG_PACKAGE_HOME "$ENV{PACKAGE_HOME}" CACHE STRING
+        "Support URL embedded in the Windows installer")
+    set(FLRIG_PACKAGE_DL "$ENV{PACKAGE_DL}" CACHE STRING
+        "Update URL embedded in the Windows installer")
+
+    if(MAKENSIS_EXECUTABLE)
+        set(FLRIG_INSTALLER_FILE
+            "${PROJECT_SOURCE_DIR}/flrig-${FLRIG_VERSION}_setup.exe")
+        set(FLRIG_NSIS_STAGE "${CMAKE_CURRENT_BINARY_DIR}/nsis-stage")
+
+        add_custom_target(nsisinst
+            COMMAND "${CMAKE_COMMAND}" -E rm -rf "${FLRIG_NSIS_STAGE}"
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${FLRIG_NSIS_STAGE}"
+            COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:flrig>"
+                    "${FLRIG_NSIS_STAGE}/flrig.exe"
+            COMMAND "${CMAKE_STRIP}" "${FLRIG_NSIS_STAGE}/flrig.exe"
+            COMMAND "${CMAKE_COMMAND}" -E chdir "${FLRIG_NSIS_STAGE}"
+                    "${MAKENSIS_EXECUTABLE}" -V2 -NOCD
+                    "-DINSTALLER_FILE=${FLRIG_INSTALLER_FILE}"
+                    "-DLICENSE_FILE=${PROJECT_SOURCE_DIR}/COPYING"
+                    "-DSUPPORT_URL=${FLRIG_PACKAGE_HOME}"
+                    "-DUPDATES_URL=${FLRIG_PACKAGE_DL}"
+                    "-DFLRIG_NAME=flrig"
+                    "-DFLRIG_BINARY=flrig.exe"
+                    "-DFLRIG_VERSION=${FLRIG_VERSION}"
+                    "${PROJECT_SOURCE_DIR}/data/win32/fl_app.nsi"
+            DEPENDS flrig
+                    "${PROJECT_SOURCE_DIR}/COPYING"
+                    "${PROJECT_SOURCE_DIR}/data/win32/fl_app.nsi"
+            COMMENT "Creating ${FLRIG_INSTALLER_FILE}"
+            VERBATIM)
+    else()
+        message(STATUS "  NSIS              : makensis not found; nsisinst target disabled")
+    endif()
+endif()
+
 install(FILES data/flrig.xpm DESTINATION "${CMAKE_INSTALL_DATADIR}/pixmaps")
 install(FILES data/flrig.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
 
@@ -150,4 +194,7 @@ message(STATUS "  C++ compiler      : ${CMAKE_CXX_COMPILER}")
 message(STATUS "  FLTK              : ${FLTK_BUILD_VERSION} (API ${FLTK_API_VERSION})")
 message(STATUS "  FLTK_CONFIG       : ${FLTK_CONFIG}")
 message(STATUS "  libgpiod          : ${FLRIG_HAVE_LIBGPIOD}")
+if(WIN32 AND MAKENSIS_EXECUTABLE)
+    message(STATUS "  NSIS              : ${MAKENSIS_EXECUTABLE}")
+endif()
 message(STATUS "")

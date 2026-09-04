@@ -23,3 +23,17 @@ MXE Win64 build:
   cmake --build build-cmake-mxe -j$(nproc)
 
 Executables are written to the source root beside configure.ac.
+
+Windows NSIS installer:
+  cmake --build build-cmake-mxe --target nsisinst
+
+The installer target reuses data/win32/fl_app.nsi, stages and strips a copy
+of flrig.exe, and writes:
+  flrig-2.0.12.07_setup.exe
+to the source root.  makensis must be installed on the Linux build host.
+
+Optional installer registry URLs may be supplied at configure time:
+  -DFLRIG_PACKAGE_HOME=https://...
+  -DFLRIG_PACKAGE_DL=https://...
+If omitted, they retain the empty/default behavior of the existing Autotools
+installer wrapper.
