@@ -18,8 +18,16 @@ if [ -z "$PACKAGE_TARNAME" ]; then
 fi
 
 PWD=`pwd`
-data="${PWD}/$1"
-build="${PWD}/$2"
+
+case "$1" in
+    /*) data="$1" ;;
+     *) data="${PWD}/$1" ;;
+esac
+
+case "$2" in
+    /*) build="$2" ;;
+     *) build="${PWD}/$2" ;;
+esac
 
 # more sanity checks
 for d in "$data" "$build"; do
