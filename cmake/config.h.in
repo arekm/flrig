@@ -45,11 +45,11 @@
 #cmakedefine HAVE_SOCKET
 #cmakedefine HAVE_SOCKETPAIR
 #cmakedefine HAVE_STRCASECMP
-#cmakedefine HAVE_STRCASESTR
+#cmakedefine01 HAVE_STRCASESTR
 #cmakedefine HAVE_STRCHR
 #cmakedefine HAVE_STRDUP
 #cmakedefine HAVE_STRERROR
-#cmakedefine HAVE_STRLCPY
+#cmakedefine01 HAVE_STRLCPY
 #cmakedefine HAVE_STRNCASECMP
 #cmakedefine HAVE_STRRCHR
 #cmakedefine HAVE_STRSTR
@@ -60,7 +60,7 @@
 #cmakedefine HAVE_DLOPEN
 #cmakedefine01 HAVE_CLOCK_GETTIME
 #cmakedefine HAVE_SEM_UNLINK
-#cmakedefine HAVE_SEM_TIMEDWAIT
+#cmakedefine01 HAVE_SEM_TIMEDWAIT
 
 #cmakedefine HAVE_INTTYPES_H
 #cmakedefine HAVE_STDBOOL_H
