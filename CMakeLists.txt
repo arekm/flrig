@@ -1,9 +1,13 @@
 cmake_minimum_required(VERSION 3.20)
 
+file(READ "${CMAKE_CURRENT_LIST_DIR}/VERSION" FLRIG_PROJECT_VERSION)
+string(STRIP "${FLRIG_PROJECT_VERSION}" FLRIG_PROJECT_VERSION)
+
 project(flrig
-    VERSION 2.0.12.07
+    VERSION "${FLRIG_PROJECT_VERSION}"
     DESCRIPTION "FLRig transceiver control program"
-    LANGUAGES C CXX)
+    LANGUAGES C CXX
+)
 
 include(GNUInstallDirs)
 include(CheckFunctionExists)

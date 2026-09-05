@@ -8,23 +8,33 @@ AC_COPYRIGHT([Copyright (C) 2009 Dave Freese, W1HKJ (w1hkj AT w1hkj DOT com)])
 
 AC_PREREQ([2.63])
 
-dnl major and minor must be integers; patch may
-dnl contain other characters or be empty
-m4_define(FLRIG_MAJOR,  [2])
-m4_define(FLRIG_MINOR,  [0])
-m4_define(FLRIG_PATCH,  [.12])
+m4_define([flrig_version],
+          m4_esyscmd_s([cat VERSION]))
 
-AC_INIT([FLRIG], FLRIG_MAJOR.FLRIG_MINOR[]FLRIG_PATCH, [w1hkj AT w1hkj DOT com])
+m4_define([flrig_major],
+          m4_esyscmd_s([cut -d. -f1 VERSION]))
 
-AC_SUBST([FLRIG_VERSION_MAJOR], [FLRIG_MAJOR])
-AC_SUBST([FLRIG_VERSION_MINOR], [FLRIG_MINOR])
-AC_SUBST([FLRIG_VERSION_PATCH], [FLRIG_PATCH])
-AC_SUBST([FLRIG_VERSION], [FLRIG_MAJOR.FLRIG_MINOR[]FLRIG_PATCH])
+m4_define([flrig_minor],
+          m4_esyscmd_s([cut -d. -f2 VERSION]))
 
-AC_DEFINE([FLRIG_VERSION_MAJOR], [FLRIG_MAJOR], [major version number])
-AC_DEFINE([FLRIG_VERSION_MINOR], [FLRIG_MINOR], [minor version number])
-AC_DEFINE([FLRIG_VERSION_PATCH], ["FLRIG_PATCH"], [patch/alpha version string])
-AC_DEFINE([FLRIG_VERSION], ["FLRIG_MAJOR.FLRIG_MINOR[]FLRIG_PATCH"], [version string])
+m4_define([flrig_patch],
+          m4_esyscmd_s([sed 's/^[^.]*\.[^.]*//' VERSION]))
+
+AC_INIT([FLRIG], flrig_version, [w1hkj AT w1hkj DOT org])
+
+AC_SUBST([FLRIG_VERSION_MAJOR], [flrig_major])
+AC_SUBST([FLRIG_VERSION_MINOR], [flrig_minor])
+AC_SUBST([FLRIG_VERSION_PATCH], [flrig_patch])
+AC_SUBST([FLRIG_VERSION], [flrig_version])
+
+AC_DEFINE([FLRIG_VERSION_MAJOR], [flrig_major],
+          [major version number])
+AC_DEFINE([FLRIG_VERSION_MINOR], [flrig_minor],
+          [minor version number])
+AC_DEFINE([FLRIG_VERSION_PATCH], ["flrig_patch"],
+          [patch/alpha version string])
+AC_DEFINE([FLRIG_VERSION], ["flrig_version"],
+          [version string])
 
 AC_SUBST([AC_CONFIG_ARGS], [$ac_configure_args])
 AC_CONFIG_AUX_DIR([build-aux])
